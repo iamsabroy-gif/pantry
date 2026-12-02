@@ -150,6 +150,21 @@ class ProductWithBatches {
   }
 }
 
+/// What a stock action changed, so it can be undone.
+class StockChange {
+  StockChange({List<StockBatch>? before, List<String>? eventIds})
+      : before = before ?? [],
+        eventIds = eventIds ?? [];
+
+  /// Batch rows as they were before the action.
+  final List<StockBatch> before;
+
+  /// Consumption events the action recorded.
+  final List<String> eventIds;
+
+  bool get isEmpty => before.isEmpty && eventIds.isEmpty;
+}
+
 class PantryRepository {
   PantryRepository(this._db);
 
@@ -379,13 +394,14 @@ class PantryRepository {
         .getSingle();
   }
 
-  Future<void> consumeProductFifo(
+  Future<StockChange> consumeProductFifo(
     String productId,
     double amount,
     String amountUnit, {
     DateTime? now,
   }) async {
-    if (amount <= 0) return;
+    final change = StockChange();
+    if (amount <= 0) return change;
     final closeTime = now ?? DateTime.now();
 
     await _db.transaction(() async {
@@ -415,7 +431,9 @@ class PantryRepository {
             amountUnit,
           )!;
           remainingToConsume -= consumedInAmountUnit;
-          await _logConsumption(batch, 'used', batch.remaining, closeTime);
+          change.before.add(batch);
+          await _logConsumption(batch, 'used', batch.remaining, closeTime,
+              change: change);
           await (_db.update(_db.stockBatches)
                 ..where((b) => b.id.equals(batch.id)))
               .write(
@@ -428,7 +446,9 @@ class PantryRepository {
         } else {
           final nextRemaining = batch.remaining - converted;
           remainingToConsume = 0;
-          await _logConsumption(batch, 'used', converted, closeTime);
+          change.before.add(batch);
+          await _logConsumption(batch, 'used', converted, closeTime,
+              change: change);
           await (_db.update(_db.stockBatches)
                 ..where((b) => b.id.equals(batch.id)))
               .write(
@@ -437,22 +457,26 @@ class PantryRepository {
         }
       }
     });
+    return change;
   }
 
-  Future<void> closeAllActiveBatches(
+  Future<StockChange> closeAllActiveBatches(
     String productId,
     String state, {
     DateTime? now,
   }) async {
     final closeTime = now ?? DateTime.now();
+    final change = StockChange();
     await _db.transaction(() async {
       final active = await (_db.select(_db.stockBatches)
             ..where(
               (b) => b.productId.equals(productId) & b.state.equals('active'),
             ))
           .get();
+      change.before.addAll(active);
       for (final batch in active) {
-        await _logConsumption(batch, state, batch.remaining, closeTime);
+        await _logConsumption(batch, state, batch.remaining, closeTime,
+            change: change);
       }
       await (_db.update(_db.stockBatches)
             ..where(
@@ -466,20 +490,24 @@ class PantryRepository {
         ),
       );
     });
+    return change;
   }
 
-  Future<void> closeBatch(
+  Future<StockChange> closeBatch(
     String batchId,
     String state, {
     DateTime? now,
   }) async {
     final closeTime = now ?? DateTime.now();
+    final change = StockChange();
     await _db.transaction(() async {
       final batch = await (_db.select(_db.stockBatches)
             ..where((b) => b.id.equals(batchId)))
           .getSingleOrNull();
+      if (batch != null) change.before.add(batch);
       if (batch != null && batch.state == 'active') {
-        await _logConsumption(batch, state, batch.remaining, closeTime);
+        await _logConsumption(batch, state, batch.remaining, closeTime,
+            change: change);
       }
       await (_db.update(_db.stockBatches)..where((b) => b.id.equals(batchId)))
           .write(
@@ -490,6 +518,22 @@ class PantryRepository {
         ),
       );
     });
+    return change;
+  }
+
+  /// Restores the batches and drops the usage recorded by [change].
+  Future<void> undo(StockChange change) async {
+    if (change.isEmpty) return;
+    await _db.transaction(() async {
+      if (change.eventIds.isNotEmpty) {
+        await (_db.delete(_db.consumptionEvents)
+              ..where((e) => e.id.isIn(change.eventIds)))
+            .go();
+      }
+      for (final batch in change.before) {
+        await _db.update(_db.stockBatches).replace(batch);
+      }
+    });
   }
 
   /// Records [amount] (in the batch's unit) taken out of [batch].
@@ -497,16 +541,19 @@ class PantryRepository {
     StockBatch batch,
     String kind,
     double amount,
-    DateTime at,
-  ) async {
+    DateTime at, {
+    StockChange? change,
+  }) async {
     if (amount.abs() <= 1e-9) return;
     final price = batch.pricePaise;
     final value = price != null && batch.quantity > 0
         ? (price * amount / batch.quantity).round()
         : null;
+    final id = _uuid.v4();
+    change?.eventIds.add(id);
     await _db.into(_db.consumptionEvents).insert(
           ConsumptionEventsCompanion.insert(
-            id: _uuid.v4(),
+            id: id,
             productId: batch.productId,
             batchId: Value(batch.id),
             kind: kind,
@@ -518,18 +565,20 @@ class PantryRepository {
         );
   }
 
-  Future<void> updateBatch(
+  Future<StockChange> updateBatch(
     String batchId, {
     double? remaining,
     String? unit,
     DateTime? expiresAt,
     DateTime? now,
   }) async {
+    final change = StockChange();
     await _db.transaction(() async {
+      final batch = await (_db.select(_db.stockBatches)
+            ..where((b) => b.id.equals(batchId)))
+          .getSingleOrNull();
+      if (batch != null) change.before.add(batch);
       if (remaining != null) {
-        final batch = await (_db.select(_db.stockBatches)
-              ..where((b) => b.id.equals(batchId)))
-            .getSingleOrNull();
         // A lower remaining amount means some was used; a higher one is a
         // correction and is recorded as a negative use.
         if (batch != null &&
@@ -540,6 +589,7 @@ class PantryRepository {
             'used',
             batch.remaining - remaining,
             now ?? DateTime.now(),
+            change: change,
           );
         }
       }
@@ -555,6 +605,7 @@ class PantryRepository {
         ),
       );
     });
+    return change;
   }
 
   Future<void> updateProduct(

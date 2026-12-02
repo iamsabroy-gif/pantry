@@ -3,12 +3,12 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'domain/status_rules.dart';
 import 'features/auth/sign_in_screen.dart';
 import 'features/import/review_screen.dart';
 import 'features/inventory/inventory_screen.dart';
 import 'features/orders/orders_screen.dart';
 import 'features/providers.dart';
+import 'features/reorder/reorder_list_state.dart';
 import 'features/reorder/reorder_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/stats/stats_screen.dart';
@@ -21,7 +21,8 @@ class PantryApp extends ConsumerStatefulWidget {
   ConsumerState<PantryApp> createState() => _PantryAppState();
 }
 
-class _PantryAppState extends ConsumerState<PantryApp> {
+class _PantryAppState extends ConsumerState<PantryApp>
+    with WidgetsBindingObserver {
   int _selectedIndex = 0;
   final _navigatorKey = GlobalKey<NavigatorState>();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -29,6 +30,7 @@ class _PantryAppState extends ConsumerState<PantryApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     Future.microtask(() async {
       await ref.read(reminderServiceProvider).rescheduleAll();
     });
@@ -41,6 +43,19 @@ class _PantryAppState extends ConsumerState<PantryApp> {
         ),
       );
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(todayProvider.notifier).refresh();
+    }
   }
 
   // shortcut: with sign-in enabled, a share while signed out opens review over
@@ -111,25 +126,8 @@ class _PantryAppState extends ConsumerState<PantryApp> {
       SettingsScreen(),
     ];
 
-    final inventoryAsync = ref.watch(inventoryProvider);
-    final reorderAsync = ref.watch(reorderProvider);
-
-    final useSoonCount = inventoryAsync.maybeWhen(
-      data: (items) {
-        final now = DateTime.now();
-        return items.where((i) {
-          if (!i.hasActive) return false;
-          final s = i.status(now: now);
-          return s == ExpiryStatus.expired || s == ExpiryStatus.useSoon;
-        }).length;
-      },
-      orElse: () => 0,
-    );
-
-    final reorderCount = reorderAsync.maybeWhen(
-      data: (items) => items.length,
-      orElse: () => 0,
-    );
+    final useSoonCount = ref.watch(useSoonCountProvider);
+    final reorderCount = ref.watch(reorderCountProvider);
 
     if (authEnabled) {
       // Signing out returns to the Inventory tab after the next sign-in.

@@ -11,16 +11,9 @@ import '../../domain/reorder_exporter.dart';
 import '../../domain/units.dart';
 import '../../services/reorder_image_renderer.dart';
 import '../providers.dart';
+import 'reorder_list_state.dart';
 
 enum _ExportFormat { png, txt, copy }
-
-class _CustomReorderEntry {
-  _CustomReorderEntry({required this.id, required this.name}) : packs = 1;
-
-  final String id;
-  final String name;
-  int packs;
-}
 
 class ReorderScreen extends ConsumerStatefulWidget {
   const ReorderScreen({super.key});
@@ -31,19 +24,16 @@ class ReorderScreen extends ConsumerStatefulWidget {
 
 class _ReorderScreenState extends ConsumerState<ReorderScreen> {
   final Set<String> _tickedIds = {};
-  final Set<String> _removedIds = {};
   final Map<String, int> _packsOverride = {};
-  final List<_CustomReorderEntry> _customEntries = [];
-  int _customCounter = 0;
 
   List<({String id, String name, String subtitle, int packs, bool isCustom})>
-      _buildEntries(List<dynamic> repoItems) {
+      _buildEntries(List<dynamic> repoItems, ReorderEdits edits) {
     final entries =
         <({String id, String name, String subtitle, int packs, bool isCustom})>[];
 
     for (final item in repoItems) {
       final id = item.product.id as String;
-      if (_removedIds.contains(id)) continue;
+      if (edits.removedIds.contains(id)) continue;
 
       final lastPacks = item.closedBatches.isNotEmpty
           ? (item.closedBatches.first.packs as int)
@@ -66,7 +56,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
       ));
     }
 
-    for (final custom in _customEntries) {
+    for (final custom in edits.custom) {
       entries.add((
         id: custom.id,
         name: custom.name,
@@ -108,12 +98,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     ctrl.dispose();
 
     if (name != null && name.isNotEmpty && mounted) {
-      setState(() {
-        _customCounter++;
-        _customEntries.add(
-          _CustomReorderEntry(id: 'custom_$_customCounter', name: name),
-        );
-      });
+      ref.read(reorderEditsProvider.notifier).addCustom(name);
     }
   }
 
@@ -195,6 +180,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
   @override
   Widget build(BuildContext context) {
     final reorderAsync = ref.watch(reorderProvider);
+    final edits = ref.watch(reorderEditsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -207,7 +193,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
           ),
           reorderAsync.maybeWhen(
             data: (repoItems) {
-              final entries = _buildEntries(repoItems);
+              final entries = _buildEntries(repoItems, edits);
               if (entries.isEmpty) return const SizedBox.shrink();
               return PopupMenuButton<_ExportFormat>(
                 onSelected: (fmt) => _export(fmt, entries),
@@ -258,7 +244,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
         data: (repoItems) {
-          final entries = _buildEntries(repoItems);
+          final entries = _buildEntries(repoItems, edits);
           if (entries.isEmpty) {
             return Center(
               child: Padding(
@@ -354,7 +340,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                             ? () {
                                 setState(() {
                                   if (entry.isCustom) {
-                                    _customEntries
+                                    edits.custom
                                         .firstWhere((c) => c.id == entry.id)
                                         .packs = entry.packs - 1;
                                   } else {
@@ -373,7 +359,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                         onPressed: () {
                           setState(() {
                             if (entry.isCustom) {
-                              _customEntries
+                              edits.custom
                                   .firstWhere((c) => c.id == entry.id)
                                   .packs = entry.packs + 1;
                             } else {
@@ -386,15 +372,10 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                         icon: const Icon(Icons.close, size: 18),
                         tooltip: 'Remove from list',
                         onPressed: () {
-                          setState(() {
-                            if (entry.isCustom) {
-                              _customEntries
-                                  .removeWhere((c) => c.id == entry.id);
-                            } else {
-                              _removedIds.add(entry.id);
-                            }
-                            _tickedIds.remove(entry.id);
-                          });
+                          ref
+                              .read(reorderEditsProvider.notifier)
+                              .remove(entry.id, isCustom: entry.isCustom);
+                          setState(() => _tickedIds.remove(entry.id));
                         },
                       ),
                     ],

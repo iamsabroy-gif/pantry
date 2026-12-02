@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database.dart';
 import '../../data/pantry_repository.dart';
 import '../../domain/catalog.dart';
 import '../../domain/monthly_stats.dart';
+import '../../domain/status_rules.dart';
 import '../../services/auth_service.dart';
 import '../../services/import_service.dart';
 import '../../services/pdf_text_extractor.dart';
@@ -79,6 +82,8 @@ final orderItemsProvider = StreamProvider.family<List<OrderBatchItem>, String>((
 });
 
 final reorderProvider = StreamProvider<List<ProductWithBatches>>((ref) {
+  // The "recently finished" window moves with the date.
+  ref.watch(todayProvider);
   return ref.watch(repositoryProvider).watchReorderItems();
 });
 
@@ -91,3 +96,53 @@ final monthlyReportProvider =
     StreamProvider.family<MonthlyReport, DateTime>((ref, month) {
       return ref.watch(repositoryProvider).watchMonthlyReport(month);
     });
+
+/// Today's local date. Changes at midnight and when the app comes back to the
+/// foreground on a new day, so expiry-based lists and counts stay current.
+class TodayNotifier extends Notifier<DateTime> {
+  Timer? _timer;
+
+  static DateTime _today() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  @override
+  DateTime build() {
+    ref.onDispose(() => _timer?.cancel());
+    _schedule();
+    return _today();
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    final now = DateTime.now();
+    final next = DateTime(now.year, now.month, now.day + 1);
+    _timer = Timer(next.difference(now) + const Duration(seconds: 1), () {
+      refresh();
+    });
+  }
+
+  /// Re-checks the date (call on app resume).
+  void refresh() {
+    final today = _today();
+    if (today != state) state = today;
+    _schedule();
+  }
+}
+
+final todayProvider = NotifierProvider<TodayNotifier, DateTime>(
+  TodayNotifier.new,
+);
+
+/// Number of items on the "Use soon" tab (expired or close to expiry).
+final useSoonCountProvider = Provider<int>((ref) {
+  ref.watch(todayProvider);
+  final items = ref.watch(inventoryProvider).value ?? const [];
+  final now = DateTime.now();
+  return items.where((i) {
+    if (!i.hasActive) return false;
+    final s = i.status(now: now);
+    return s == ExpiryStatus.expired || s == ExpiryStatus.useSoon;
+  }).length;
+});

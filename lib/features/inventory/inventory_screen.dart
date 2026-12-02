@@ -11,6 +11,7 @@ import '../../domain/status_rules.dart';
 import '../../domain/units.dart';
 import '../import/review_screen.dart';
 import '../providers.dart';
+import '../undo_snackbar.dart';
 import 'item_detail_screen.dart';
 
 class InventoryScreen extends ConsumerStatefulWidget {
@@ -87,6 +88,19 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   @override
   Widget build(BuildContext context) {
     final inventoryAsync = ref.watch(inventoryProvider);
+    ref.watch(todayProvider); // rebuild when the date changes
+
+    final now = DateTime.now();
+    final filteredAll = _filterQuery(inventoryAsync.value ?? const []);
+    final activeCount = filteredAll.where((i) => i.hasActive).length;
+    final useSoonCount = filteredAll.where((i) {
+      if (!i.hasActive) return false;
+      final s = i.status(now: now);
+      return s == ExpiryStatus.expired || s == ExpiryStatus.useSoon;
+    }).length;
+    final finishedCount = filteredAll.length - activeCount;
+    String tabLabel(String name, int count) =>
+        inventoryAsync.hasValue ? '$name ($count)' : name;
 
     return DefaultTabController(
       length: 3,
@@ -130,11 +144,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               ),
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Use soon'),
-              Tab(text: 'All'),
-              Tab(text: 'Finished'),
+              Tab(text: tabLabel('Use soon', useSoonCount)),
+              Tab(text: tabLabel('All', activeCount)),
+              Tab(text: tabLabel('Finished', finishedCount)),
             ],
           ),
         ),
@@ -147,7 +161,6 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('Error loading inventory: $e')),
           data: (items) {
-            final now = DateTime.now();
             final filtered = _filterQuery(items);
             final active = filtered.where((i) => i.hasActive).toList();
             final useSoon = active.where((i) {
@@ -419,11 +432,16 @@ class _InventoryRow extends ConsumerWidget {
       builder: (sheetCtx) => StatefulBuilder(
         builder: (sheetCtx, setSheetState) {
           Future<void> applyConsume(double amount, String u) async {
-            await ref
-                .read(repositoryProvider)
-                .consumeProductFifo(item.product.id, amount, u);
-            await ref.read(reminderServiceProvider).rescheduleAll();
+            final actions = StockActions(context, ref);
+            final usedAll = (PantryUnits.convert(amount, u, unit) ?? 0) >=
+                total - 1e-6;
             if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+            await actions.run(
+              (repo) => repo.consumeProductFifo(item.product.id, amount, u),
+              message: usedAll
+                  ? '${item.product.name} marked as used up.'
+                  : 'Used ${PantryUnits.formatQuantity(amount, u)} of ${item.product.name}.',
+            );
           }
 
           return Padding(
@@ -699,20 +717,13 @@ class _InventoryRow extends ConsumerWidget {
           ],
         ),
       ),
-      onDismissed: (direction) async {
-        final messenger = ScaffoldMessenger.of(context);
+      onDismissed: (direction) {
         final state =
             direction == DismissDirection.startToEnd ? 'used' : 'wasted';
-        await ref
-            .read(repositoryProvider)
-            .closeAllActiveBatches(item.product.id, state);
-        await ref.read(reminderServiceProvider).rescheduleAll();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
+        StockActions(context, ref).run(
+          (repo) => repo.closeAllActiveBatches(item.product.id, state),
+          message:
               '${item.product.name} marked as ${state == 'used' ? 'used up' : 'wasted'}.',
-            ),
-          ),
         );
       },
       child: card,

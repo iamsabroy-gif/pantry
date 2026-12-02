@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../data/database.dart';
 import '../../domain/units.dart';
 import '../providers.dart';
+import '../undo_snackbar.dart';
 
 class ItemDetailScreen extends ConsumerWidget {
   const ItemDetailScreen({super.key, required this.productId});
@@ -82,13 +83,15 @@ class ItemDetailScreen extends ConsumerWidget {
       ),
     );
     ctrl.dispose();
-    if (next != null && next >= 0) {
-      if (next == 0) {
-        await ref.read(repositoryProvider).closeBatch(batch.id, 'used');
-      } else {
-        await ref.read(repositoryProvider).updateBatch(batch.id, remaining: next);
-      }
-      await ref.read(reminderServiceProvider).rescheduleAll();
+    if (next != null && next >= 0 && context.mounted) {
+      await StockActions(context, ref).run(
+        (repo) => next == 0
+            ? repo.closeBatch(batch.id, 'used')
+            : repo.updateBatch(batch.id, remaining: next),
+        message: next == 0
+            ? 'Marked as used up.'
+            : 'Remaining set to ${PantryUnits.formatQuantity(next, batch.unit)}.',
+      );
     }
   }
 
@@ -103,9 +106,11 @@ class ItemDetailScreen extends ConsumerWidget {
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 3650)),
     );
-    if (picked != null) {
-      await ref.read(repositoryProvider).updateBatch(batch.id, expiresAt: picked);
-      await ref.read(reminderServiceProvider).rescheduleAll();
+    if (picked != null && context.mounted) {
+      await StockActions(context, ref).run(
+        (repo) => repo.updateBatch(batch.id, expiresAt: picked),
+        message: 'Expiry changed to ${DateFormat.yMMMd().format(picked)}.',
+      );
     }
   }
 
@@ -281,25 +286,21 @@ class ItemDetailScreen extends ConsumerWidget {
                                   child: const Text('Edit expiry'),
                                 ),
                                 FilledButton.tonal(
-                                  onPressed: () async {
-                                    await ref
-                                        .read(repositoryProvider)
-                                        .closeBatch(batch.id, 'used');
-                                    await ref
-                                        .read(reminderServiceProvider)
-                                        .rescheduleAll();
-                                  },
+                                  onPressed: () => StockActions(context, ref)
+                                      .run(
+                                    (repo) =>
+                                        repo.closeBatch(batch.id, 'used'),
+                                    message: 'Marked as used up.',
+                                  ),
                                   child: const Text('Used'),
                                 ),
                                 TextButton(
-                                  onPressed: () async {
-                                    await ref
-                                        .read(repositoryProvider)
-                                        .closeBatch(batch.id, 'wasted');
-                                    await ref
-                                        .read(reminderServiceProvider)
-                                        .rescheduleAll();
-                                  },
+                                  onPressed: () => StockActions(context, ref)
+                                      .run(
+                                    (repo) =>
+                                        repo.closeBatch(batch.id, 'wasted'),
+                                    message: 'Marked as wasted.',
+                                  ),
                                   child: const Text('Wasted'),
                                 ),
                               ],
