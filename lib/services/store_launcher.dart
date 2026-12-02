@@ -51,6 +51,18 @@ enum StoreOpenResult {
   none,
 }
 
+/// How a shared file was delivered.
+enum ShareFileResult {
+  /// Sent straight to the store's app.
+  app,
+
+  /// The store app didn't take it; the system share sheet opened.
+  chooser,
+
+  /// Nothing could be opened.
+  none,
+}
+
 class StoreLauncher {
   const StoreLauncher();
 
@@ -64,6 +76,29 @@ class StoreLauncher {
   /// Opens [store]'s home screen.
   Future<StoreOpenResult> openHome(GroceryStore store) =>
       _open(store, store.homeUrl);
+
+  /// Sends the file at [path] to [store]'s app (e.g. Blinkit's "Find items"),
+  /// falling back to the share sheet.
+  Future<ShareFileResult> shareFile(
+    GroceryStore store,
+    String path, {
+    String mimeType = 'application/pdf',
+  }) async {
+    try {
+      final r = await _channel.invokeMethod<String>('shareFile', {
+        'packages': store.packages,
+        'path': path,
+        'mimeType': mimeType,
+        'chooserTitle': 'Find items with',
+      });
+      return ShareFileResult.values.asNameMap()[r] ?? ShareFileResult.none;
+    } on PlatformException catch (e) {
+      debugPrint('StoreLauncher: $e');
+      return ShareFileResult.none;
+    } on MissingPluginException {
+      return ShareFileResult.none;
+    }
+  }
 
   Future<StoreOpenResult> _open(GroceryStore store, String url) async {
     try {

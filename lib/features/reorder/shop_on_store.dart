@@ -4,11 +4,15 @@
 // entirely, delete this file and lib/services/store_launcher.dart, then remove
 // the lines tagged `feature: shop-on-store` (search the repo for that tag).
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../domain/reorder_exporter.dart';
+import '../../services/shopping_list_pdf.dart';
 import '../../services/store_launcher.dart';
 import '../providers.dart';
 
@@ -47,22 +51,53 @@ void _showResult(
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// Copies [listText] and opens the selected store's app.
-Future<void> copyListAndOpenStore(
+/// Folder for the list PDF. Must be the cache "shared/" folder that
+/// res/xml/pantry_file_paths.xml lets store apps read.
+final shareDirProvider = Provider<Future<Directory>>((ref) async {
+  return Directory('${(await getTemporaryDirectory()).path}/shared');
+});
+
+Future<File> writeShoppingListPdf(
+  Directory dir,
+  List<String> itemNames,
+) async {
+  await dir.create(recursive: true);
+  final file = File('${dir.path}/pantry_shopping_list.pdf');
+  await file.writeAsBytes(await ShoppingListPdf.build(itemNames));
+  return file;
+}
+
+/// Makes a PDF of [itemNames] and sends it to the selected store's app,
+/// where e.g. Blinkit offers "Find items". The names are also copied.
+Future<void> findItemsInStore(
   BuildContext context,
   WidgetRef ref,
-  String listText,
+  List<String> itemNames,
 ) async {
   final store = ref.read(selectedStoreProvider);
-  await Clipboard.setData(ClipboardData(text: listText));
-  final result = await ref.read(storeLauncherProvider).openHome(store);
-  if (!context.mounted) return;
-  _showResult(
-    context,
-    store,
-    result == StoreOpenResult.search ? StoreOpenResult.app : result,
-    copied: 'List',
+  final launcher = ref.read(storeLauncherProvider);
+  final messenger = ScaffoldMessenger.of(context);
+  final names = [for (final n in itemNames) ReorderExporter.cleanName(n)];
+
+  await Clipboard.setData(ClipboardData(text: names.join('\n')));
+  final file = await writeShoppingListPdf(
+    await ref.read(shareDirProvider),
+    names,
   );
+  final result = await launcher.shareFile(store, file.path);
+
+  final message = switch (result) {
+    ShareFileResult.app => null,
+    ShareFileResult.chooser =>
+      "${store.label} didn't take the file. Pick an app to share the list "
+          'with (list also copied).',
+    ShareFileResult.none =>
+      "Couldn't share the list. It's copied: paste it in ${store.label}.",
+  };
+  if (message == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
 }
 
 /// "Shop on [Blinkit | Instamart]" header for the Re-order list.

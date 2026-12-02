@@ -18,7 +18,7 @@ enum _ExportFormat {
   png,
   txt,
   copy,
-  copyAndOpen, // feature: shop-on-store
+  findItems, // feature: shop-on-store
 }
 
 class ReorderScreen extends ConsumerStatefulWidget {
@@ -143,9 +143,12 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
 
     switch (format) {
       // feature: shop-on-store
-      case _ExportFormat.copyAndOpen:
+      case _ExportFormat.findItems:
         // Ticks are kept: nothing has been bought yet.
-        return copyListAndOpenStore(context, ref, lines.join('\n'));
+        return findItemsInStore(context, ref, [
+          for (final e in entries)
+            if (!_tickedIds.contains(e.id)) e.name,
+        ]);
 
       case _ExportFormat.copy:
         await Clipboard.setData(ClipboardData(text: lines.join('\n')));
@@ -214,13 +217,14 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                   // feature: shop-on-store
                   if (shopEnabled) ...[
                     PopupMenuItem(
-                      value: _ExportFormat.copyAndOpen,
+                      value: _ExportFormat.findItems,
                       child: ListTile(
                         leading: const Icon(Icons.storefront_outlined),
                         title: Text(
-                          'Copy list & open '
+                          'Find items on '
                           '${ref.read(selectedStoreProvider).label}',
                         ),
+                        subtitle: const Text('Sends the list as a PDF'),
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),

@@ -1,13 +1,16 @@
 package com.example.testapp
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
@@ -30,6 +33,23 @@ class MainActivity : FlutterActivity() {
 
         // feature: shop-on-store
         MethodChannel(messenger, "pantry/store").setMethodCallHandler { call, result ->
+            if (call.method == "shareFile") {
+                val path = call.argument<String>("path")
+                val mime = call.argument<String>("mimeType") ?: "application/pdf"
+                if (path == null) {
+                    result.error("bad_args", "path is required", null)
+                } else {
+                    result.success(
+                        shareFile(
+                            call.argument<List<String>>("packages").orEmpty(),
+                            File(path),
+                            mime,
+                            call.argument<String>("chooserTitle") ?: "Share list",
+                        ),
+                    )
+                }
+                return@setMethodCallHandler
+            }
             if (call.method != "open") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -109,6 +129,38 @@ class MainActivity : FlutterActivity() {
             .addCategory(Intent.CATEGORY_BROWSABLE)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return if (tryStart(browser)) "web" else "none"
+    }
+
+    /**
+     * Sends [file] to the first app in [packages] that accepts it ("app");
+     * else opens the system share sheet ("chooser"); "none" on failure.
+     */
+    private fun shareFile(
+        packages: List<String>,
+        file: File,
+        mimeType: String,
+        chooserTitle: String,
+    ): String {
+        val uri = try {
+            FileProvider.getUriForFile(this, "$packageName.pantry.fileprovider", file)
+        } catch (e: IllegalArgumentException) {
+            return "none"
+        }
+        fun sendIntent() = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri(file.name, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        for (pkg in packages) {
+            val send = sendIntent().setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (send.resolveActivity(packageManager) != null && tryStart(send)) {
+                return "app"
+            }
+        }
+        val chooser = Intent.createChooser(sendIntent(), chooserTitle)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return if (tryStart(chooser)) "chooser" else "none"
     }
 
     private fun tryStart(intent: Intent): Boolean = try {

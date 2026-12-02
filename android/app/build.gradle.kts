@@ -70,4 +70,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // feature: shop-on-store (FileProvider for sharing the list PDF)
+    implementation("androidx.core:core-ktx:1.13.1")
 }
