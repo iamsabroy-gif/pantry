@@ -52,3 +52,8 @@ test/fixtures/private/
 
 # Build-time config (AUTH_BASE_URL); copy env.example.json
 env.json
+
+# Android release signing (never commit)
+android/key.properties
+*.jks
+*.keystore
