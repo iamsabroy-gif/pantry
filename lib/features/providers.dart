@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database.dart';
 import '../../data/pantry_repository.dart';
 import '../../domain/catalog.dart';
+import '../../domain/monthly_stats.dart';
 import '../../services/auth_service.dart';
 import '../../services/import_service.dart';
 import '../../services/pdf_text_extractor.dart';
@@ -84,3 +85,9 @@ final reorderProvider = StreamProvider<List<ProductWithBatches>>((ref) {
 final settingsProvider = StreamProvider<AppSetting>((ref) {
   return ref.watch(repositoryProvider).watchSettings();
 });
+
+/// Keyed by the first day of the month.
+final monthlyReportProvider =
+    StreamProvider.family<MonthlyReport, DateTime>((ref, month) {
+      return ref.watch(repositoryProvider).watchMonthlyReport(month);
+    });

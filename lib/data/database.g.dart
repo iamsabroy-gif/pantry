@@ -1864,6 +1864,529 @@ class StockBatchesCompanion extends UpdateCompanion<StockBatch> {
   }
 }
 
+class $ConsumptionEventsTable extends ConsumptionEvents
+    with TableInfo<$ConsumptionEventsTable, ConsumptionEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConsumptionEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES products (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _batchIdMeta = const VerificationMeta(
+    'batchId',
+  );
+  @override
+  late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
+    'batch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES stock_batches (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valuePaiseMeta = const VerificationMeta(
+    'valuePaise',
+  );
+  @override
+  late final GeneratedColumn<int> valuePaise = GeneratedColumn<int>(
+    'value_paise',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    productId,
+    batchId,
+    kind,
+    amount,
+    unit,
+    valuePaise,
+    occurredAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'consumption_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConsumptionEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('batch_id')) {
+      context.handle(
+        _batchIdMeta,
+        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitMeta);
+    }
+    if (data.containsKey('value_paise')) {
+      context.handle(
+        _valuePaiseMeta,
+        valuePaise.isAcceptableOrUnknown(data['value_paise']!, _valuePaiseMeta),
+      );
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ConsumptionEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConsumptionEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_id'],
+      )!,
+      batchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_id'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      valuePaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}value_paise'],
+      ),
+      occurredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}occurred_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ConsumptionEventsTable createAlias(String alias) {
+    return $ConsumptionEventsTable(attachedDatabase, alias);
+  }
+}
+
+class ConsumptionEvent extends DataClass
+    implements Insertable<ConsumptionEvent> {
+  final String id;
+  final String productId;
+  final String? batchId;
+  final String kind;
+
+  /// In [unit]. Negative when a manual edit raised the remaining amount.
+  final double amount;
+  final String unit;
+
+  /// Share of the batch price this amount represents.
+  final int? valuePaise;
+  final DateTime occurredAt;
+  const ConsumptionEvent({
+    required this.id,
+    required this.productId,
+    this.batchId,
+    required this.kind,
+    required this.amount,
+    required this.unit,
+    this.valuePaise,
+    required this.occurredAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['product_id'] = Variable<String>(productId);
+    if (!nullToAbsent || batchId != null) {
+      map['batch_id'] = Variable<String>(batchId);
+    }
+    map['kind'] = Variable<String>(kind);
+    map['amount'] = Variable<double>(amount);
+    map['unit'] = Variable<String>(unit);
+    if (!nullToAbsent || valuePaise != null) {
+      map['value_paise'] = Variable<int>(valuePaise);
+    }
+    map['occurred_at'] = Variable<DateTime>(occurredAt);
+    return map;
+  }
+
+  ConsumptionEventsCompanion toCompanion(bool nullToAbsent) {
+    return ConsumptionEventsCompanion(
+      id: Value(id),
+      productId: Value(productId),
+      batchId: batchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(batchId),
+      kind: Value(kind),
+      amount: Value(amount),
+      unit: Value(unit),
+      valuePaise: valuePaise == null && nullToAbsent
+          ? const Value.absent()
+          : Value(valuePaise),
+      occurredAt: Value(occurredAt),
+    );
+  }
+
+  factory ConsumptionEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConsumptionEvent(
+      id: serializer.fromJson<String>(json['id']),
+      productId: serializer.fromJson<String>(json['productId']),
+      batchId: serializer.fromJson<String?>(json['batchId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      amount: serializer.fromJson<double>(json['amount']),
+      unit: serializer.fromJson<String>(json['unit']),
+      valuePaise: serializer.fromJson<int?>(json['valuePaise']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'productId': serializer.toJson<String>(productId),
+      'batchId': serializer.toJson<String?>(batchId),
+      'kind': serializer.toJson<String>(kind),
+      'amount': serializer.toJson<double>(amount),
+      'unit': serializer.toJson<String>(unit),
+      'valuePaise': serializer.toJson<int?>(valuePaise),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+    };
+  }
+
+  ConsumptionEvent copyWith({
+    String? id,
+    String? productId,
+    Value<String?> batchId = const Value.absent(),
+    String? kind,
+    double? amount,
+    String? unit,
+    Value<int?> valuePaise = const Value.absent(),
+    DateTime? occurredAt,
+  }) => ConsumptionEvent(
+    id: id ?? this.id,
+    productId: productId ?? this.productId,
+    batchId: batchId.present ? batchId.value : this.batchId,
+    kind: kind ?? this.kind,
+    amount: amount ?? this.amount,
+    unit: unit ?? this.unit,
+    valuePaise: valuePaise.present ? valuePaise.value : this.valuePaise,
+    occurredAt: occurredAt ?? this.occurredAt,
+  );
+  ConsumptionEvent copyWithCompanion(ConsumptionEventsCompanion data) {
+    return ConsumptionEvent(
+      id: data.id.present ? data.id.value : this.id,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      batchId: data.batchId.present ? data.batchId.value : this.batchId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      valuePaise: data.valuePaise.present
+          ? data.valuePaise.value
+          : this.valuePaise,
+      occurredAt: data.occurredAt.present
+          ? data.occurredAt.value
+          : this.occurredAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConsumptionEvent(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('batchId: $batchId, ')
+          ..write('kind: $kind, ')
+          ..write('amount: $amount, ')
+          ..write('unit: $unit, ')
+          ..write('valuePaise: $valuePaise, ')
+          ..write('occurredAt: $occurredAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    productId,
+    batchId,
+    kind,
+    amount,
+    unit,
+    valuePaise,
+    occurredAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConsumptionEvent &&
+          other.id == this.id &&
+          other.productId == this.productId &&
+          other.batchId == this.batchId &&
+          other.kind == this.kind &&
+          other.amount == this.amount &&
+          other.unit == this.unit &&
+          other.valuePaise == this.valuePaise &&
+          other.occurredAt == this.occurredAt);
+}
+
+class ConsumptionEventsCompanion extends UpdateCompanion<ConsumptionEvent> {
+  final Value<String> id;
+  final Value<String> productId;
+  final Value<String?> batchId;
+  final Value<String> kind;
+  final Value<double> amount;
+  final Value<String> unit;
+  final Value<int?> valuePaise;
+  final Value<DateTime> occurredAt;
+  final Value<int> rowid;
+  const ConsumptionEventsCompanion({
+    this.id = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.batchId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.valuePaise = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ConsumptionEventsCompanion.insert({
+    required String id,
+    required String productId,
+    this.batchId = const Value.absent(),
+    required String kind,
+    required double amount,
+    required String unit,
+    this.valuePaise = const Value.absent(),
+    required DateTime occurredAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       productId = Value(productId),
+       kind = Value(kind),
+       amount = Value(amount),
+       unit = Value(unit),
+       occurredAt = Value(occurredAt);
+  static Insertable<ConsumptionEvent> custom({
+    Expression<String>? id,
+    Expression<String>? productId,
+    Expression<String>? batchId,
+    Expression<String>? kind,
+    Expression<double>? amount,
+    Expression<String>? unit,
+    Expression<int>? valuePaise,
+    Expression<DateTime>? occurredAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (productId != null) 'product_id': productId,
+      if (batchId != null) 'batch_id': batchId,
+      if (kind != null) 'kind': kind,
+      if (amount != null) 'amount': amount,
+      if (unit != null) 'unit': unit,
+      if (valuePaise != null) 'value_paise': valuePaise,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ConsumptionEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? productId,
+    Value<String?>? batchId,
+    Value<String>? kind,
+    Value<double>? amount,
+    Value<String>? unit,
+    Value<int?>? valuePaise,
+    Value<DateTime>? occurredAt,
+    Value<int>? rowid,
+  }) {
+    return ConsumptionEventsCompanion(
+      id: id ?? this.id,
+      productId: productId ?? this.productId,
+      batchId: batchId ?? this.batchId,
+      kind: kind ?? this.kind,
+      amount: amount ?? this.amount,
+      unit: unit ?? this.unit,
+      valuePaise: valuePaise ?? this.valuePaise,
+      occurredAt: occurredAt ?? this.occurredAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (batchId.present) {
+      map['batch_id'] = Variable<String>(batchId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (valuePaise.present) {
+      map['value_paise'] = Variable<int>(valuePaise.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConsumptionEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('batchId: $batchId, ')
+          ..write('kind: $kind, ')
+          ..write('amount: $amount, ')
+          ..write('unit: $unit, ')
+          ..write('valuePaise: $valuePaise, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AppSettingsTable extends AppSettings
     with TableInfo<$AppSettingsTable, AppSetting> {
   @override
@@ -2188,6 +2711,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $OrdersTable orders = $OrdersTable(this);
   late final $ProductsTable products = $ProductsTable(this);
   late final $StockBatchesTable stockBatches = $StockBatchesTable(this);
+  late final $ConsumptionEventsTable consumptionEvents =
+      $ConsumptionEventsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2197,6 +2722,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     orders,
     products,
     stockBatches,
+    consumptionEvents,
     appSettings,
   ];
   @override
@@ -2214,6 +2740,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('stock_batches', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'products',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('consumption_events', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stock_batches',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('consumption_events', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -2630,6 +3170,27 @@ final class $$ProductsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$ConsumptionEventsTable, List<ConsumptionEvent>>
+  _consumptionEventsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.consumptionEvents,
+        aliasName: 'products__id__consumption_events__product_id',
+      );
+
+  $$ConsumptionEventsTableProcessedTableManager get consumptionEventsRefs {
+    final manager = $$ConsumptionEventsTableTableManager(
+      $_db,
+      $_db.consumptionEvents,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _consumptionEventsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ProductsTableFilterComposer
@@ -2707,6 +3268,31 @@ class $$ProductsTableFilterComposer
           }) => $$StockBatchesTableFilterComposer(
             $db: $db,
             $table: $db.stockBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> consumptionEventsRefs(
+    Expression<bool> Function($$ConsumptionEventsTableFilterComposer f) f,
+  ) {
+    final $$ConsumptionEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.consumptionEvents,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ConsumptionEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.consumptionEvents,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2846,6 +3432,32 @@ class $$ProductsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> consumptionEventsRefs<T extends Object>(
+    Expression<T> Function($$ConsumptionEventsTableAnnotationComposer a) f,
+  ) {
+    final $$ConsumptionEventsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.consumptionEvents,
+          getReferencedColumn: (t) => t.productId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ConsumptionEventsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.consumptionEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ProductsTableTableManager
@@ -2861,7 +3473,10 @@ class $$ProductsTableTableManager
           $$ProductsTableUpdateCompanionBuilder,
           (Product, $$ProductsTableReferences),
           Product,
-          PrefetchHooks Function({bool stockBatchesRefs})
+          PrefetchHooks Function({
+            bool stockBatchesRefs,
+            bool consumptionEventsRefs,
+          })
         > {
   $$ProductsTableTableManager(_$AppDatabase db, $ProductsTable table)
     : super(
@@ -2934,36 +3549,61 @@ class $$ProductsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({stockBatchesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (stockBatchesRefs) db.stockBatches],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (stockBatchesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Product,
-                      $ProductsTable,
-                      StockBatch,
-                      $StockBatchesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ProductsTableReferences
-                          ._stockBatchesRefsTable(db),
-                      managerFromTypedResult: (p0) => $$ProductsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).stockBatchesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'product_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({stockBatchesRefs = false, consumptionEventsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (stockBatchesRefs) db.stockBatches,
+                    if (consumptionEventsRefs) db.consumptionEvents,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (stockBatchesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Product,
+                          $ProductsTable,
+                          StockBatch,
+                          $StockBatchesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._stockBatchesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).stockBatchesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
+                      if (consumptionEventsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Product,
+                          $ProductsTable,
+                          ConsumptionEvent,
+                          $ConsumptionEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._consumptionEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).consumptionEventsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -2980,7 +3620,10 @@ typedef $$ProductsTableProcessedTableManager =
       $$ProductsTableUpdateCompanionBuilder,
       (Product, $$ProductsTableReferences),
       Product,
-      PrefetchHooks Function({bool stockBatchesRefs})
+      PrefetchHooks Function({
+        bool stockBatchesRefs,
+        bool consumptionEventsRefs,
+      })
     >;
 typedef $$StockBatchesTableCreateCompanionBuilder =
     StockBatchesCompanion Function({
@@ -3050,6 +3693,27 @@ final class $$StockBatchesTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$ConsumptionEventsTable, List<ConsumptionEvent>>
+  _consumptionEventsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.consumptionEvents,
+        aliasName: 'stock_batches__id__consumption_events__batch_id',
+      );
+
+  $$ConsumptionEventsTableProcessedTableManager get consumptionEventsRefs {
+    final manager = $$ConsumptionEventsTableTableManager(
+      $_db,
+      $_db.consumptionEvents,
+    ).filter((f) => f.batchId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _consumptionEventsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -3157,6 +3821,31 @@ class $$StockBatchesTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> consumptionEventsRefs(
+    Expression<bool> Function($$ConsumptionEventsTableFilterComposer f) f,
+  ) {
+    final $$ConsumptionEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.consumptionEvents,
+      getReferencedColumn: (t) => t.batchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ConsumptionEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.consumptionEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -3354,6 +4043,32 @@ class $$StockBatchesTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> consumptionEventsRefs<T extends Object>(
+    Expression<T> Function($$ConsumptionEventsTableAnnotationComposer a) f,
+  ) {
+    final $$ConsumptionEventsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.consumptionEvents,
+          getReferencedColumn: (t) => t.batchId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ConsumptionEventsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.consumptionEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$StockBatchesTableTableManager
@@ -3369,7 +4084,11 @@ class $$StockBatchesTableTableManager
           $$StockBatchesTableUpdateCompanionBuilder,
           (StockBatch, $$StockBatchesTableReferences),
           StockBatch,
-          PrefetchHooks Function({bool productId, bool orderId})
+          PrefetchHooks Function({
+            bool productId,
+            bool orderId,
+            bool consumptionEventsRefs,
+          })
         > {
   $$StockBatchesTableTableManager(_$AppDatabase db, $StockBatchesTable table)
     : super(
@@ -3450,7 +4169,513 @@ class $$StockBatchesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({productId = false, orderId = false}) {
+          prefetchHooksCallback:
+              ({
+                productId = false,
+                orderId = false,
+                consumptionEventsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (consumptionEventsRefs) db.consumptionEvents,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (productId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productId,
+                            referencedTable: $$StockBatchesTableReferences
+                                ._productIdTable(db),
+                            referencedColumn: $$StockBatchesTableReferences
+                                ._productIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (orderId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.orderId,
+                            referencedTable: $$StockBatchesTableReferences
+                                ._orderIdTable(db),
+                            referencedColumn: $$StockBatchesTableReferences
+                                ._orderIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (consumptionEventsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          StockBatch,
+                          $StockBatchesTable,
+                          ConsumptionEvent,
+                          $ConsumptionEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$StockBatchesTableReferences
+                              ._consumptionEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$StockBatchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).consumptionEventsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'batch_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$StockBatchesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StockBatchesTable,
+      StockBatch,
+      $$StockBatchesTableFilterComposer,
+      $$StockBatchesTableOrderingComposer,
+      $$StockBatchesTableAnnotationComposer,
+      $$StockBatchesTableCreateCompanionBuilder,
+      $$StockBatchesTableUpdateCompanionBuilder,
+      (StockBatch, $$StockBatchesTableReferences),
+      StockBatch,
+      PrefetchHooks Function({
+        bool productId,
+        bool orderId,
+        bool consumptionEventsRefs,
+      })
+    >;
+typedef $$ConsumptionEventsTableCreateCompanionBuilder =
+    ConsumptionEventsCompanion Function({
+      required String id,
+      required String productId,
+      Value<String?> batchId,
+      required String kind,
+      required double amount,
+      required String unit,
+      Value<int?> valuePaise,
+      required DateTime occurredAt,
+      Value<int> rowid,
+    });
+typedef $$ConsumptionEventsTableUpdateCompanionBuilder =
+    ConsumptionEventsCompanion Function({
+      Value<String> id,
+      Value<String> productId,
+      Value<String?> batchId,
+      Value<String> kind,
+      Value<double> amount,
+      Value<String> unit,
+      Value<int?> valuePaise,
+      Value<DateTime> occurredAt,
+      Value<int> rowid,
+    });
+
+final class $$ConsumptionEventsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ConsumptionEventsTable,
+          ConsumptionEvent
+        > {
+  $$ConsumptionEventsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) =>
+      db.products.createAlias('consumption_events__product_id__products__id');
+
+  $$ProductsTableProcessedTableManager get productId {
+    final $_column = $_itemColumn<String>('product_id')!;
+
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $StockBatchesTable _batchIdTable(_$AppDatabase db) => db.stockBatches
+      .createAlias('consumption_events__batch_id__stock_batches__id');
+
+  $$StockBatchesTableProcessedTableManager? get batchId {
+    final $_column = $_itemColumn<String>('batch_id');
+    if ($_column == null) return null;
+    final manager = $$StockBatchesTableTableManager(
+      $_db,
+      $_db.stockBatches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_batchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ConsumptionEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $ConsumptionEventsTable> {
+  $$ConsumptionEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get valuePaise => $composableBuilder(
+    column: $table.valuePaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$StockBatchesTableFilterComposer get batchId {
+    final $$StockBatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.stockBatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StockBatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.stockBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ConsumptionEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ConsumptionEventsTable> {
+  $$ConsumptionEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valuePaise => $composableBuilder(
+    column: $table.valuePaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$StockBatchesTableOrderingComposer get batchId {
+    final $$StockBatchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.stockBatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StockBatchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.stockBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ConsumptionEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ConsumptionEventsTable> {
+  $$ConsumptionEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<int> get valuePaise => $composableBuilder(
+    column: $table.valuePaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$StockBatchesTableAnnotationComposer get batchId {
+    final $$StockBatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.stockBatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StockBatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.stockBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ConsumptionEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ConsumptionEventsTable,
+          ConsumptionEvent,
+          $$ConsumptionEventsTableFilterComposer,
+          $$ConsumptionEventsTableOrderingComposer,
+          $$ConsumptionEventsTableAnnotationComposer,
+          $$ConsumptionEventsTableCreateCompanionBuilder,
+          $$ConsumptionEventsTableUpdateCompanionBuilder,
+          (ConsumptionEvent, $$ConsumptionEventsTableReferences),
+          ConsumptionEvent,
+          PrefetchHooks Function({bool productId, bool batchId})
+        > {
+  $$ConsumptionEventsTableTableManager(
+    _$AppDatabase db,
+    $ConsumptionEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ConsumptionEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ConsumptionEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ConsumptionEventsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> productId = const Value.absent(),
+                Value<String?> batchId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<int?> valuePaise = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConsumptionEventsCompanion(
+                id: id,
+                productId: productId,
+                batchId: batchId,
+                kind: kind,
+                amount: amount,
+                unit: unit,
+                valuePaise: valuePaise,
+                occurredAt: occurredAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String productId,
+                Value<String?> batchId = const Value.absent(),
+                required String kind,
+                required double amount,
+                required String unit,
+                Value<int?> valuePaise = const Value.absent(),
+                required DateTime occurredAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ConsumptionEventsCompanion.insert(
+                id: id,
+                productId: productId,
+                batchId: batchId,
+                kind: kind,
+                amount: amount,
+                unit: unit,
+                valuePaise: valuePaise,
+                occurredAt: occurredAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ConsumptionEventsTable, ConsumptionEvent>(table),
+                  $$ConsumptionEventsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({productId = false, batchId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -3474,21 +4699,21 @@ class $$StockBatchesTableTableManager
                       state = state.withJoin(
                         currentTable: table,
                         currentColumn: table.productId,
-                        referencedTable: $$StockBatchesTableReferences
+                        referencedTable: $$ConsumptionEventsTableReferences
                             ._productIdTable(db),
-                        referencedColumn: $$StockBatchesTableReferences
+                        referencedColumn: $$ConsumptionEventsTableReferences
                             ._productIdTable(db)
                             .id,
                       ) as T;
                     }
-                    if (orderId) {
+                    if (batchId) {
                       state = state.withJoin(
                         currentTable: table,
-                        currentColumn: table.orderId,
-                        referencedTable: $$StockBatchesTableReferences
-                            ._orderIdTable(db),
-                        referencedColumn: $$StockBatchesTableReferences
-                            ._orderIdTable(db)
+                        currentColumn: table.batchId,
+                        referencedTable: $$ConsumptionEventsTableReferences
+                            ._batchIdTable(db),
+                        referencedColumn: $$ConsumptionEventsTableReferences
+                            ._batchIdTable(db)
                             .id,
                       ) as T;
                     }
@@ -3504,19 +4729,19 @@ class $$StockBatchesTableTableManager
       );
 }
 
-typedef $$StockBatchesTableProcessedTableManager =
+typedef $$ConsumptionEventsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $StockBatchesTable,
-      StockBatch,
-      $$StockBatchesTableFilterComposer,
-      $$StockBatchesTableOrderingComposer,
-      $$StockBatchesTableAnnotationComposer,
-      $$StockBatchesTableCreateCompanionBuilder,
-      $$StockBatchesTableUpdateCompanionBuilder,
-      (StockBatch, $$StockBatchesTableReferences),
-      StockBatch,
-      PrefetchHooks Function({bool productId, bool orderId})
+      $ConsumptionEventsTable,
+      ConsumptionEvent,
+      $$ConsumptionEventsTableFilterComposer,
+      $$ConsumptionEventsTableOrderingComposer,
+      $$ConsumptionEventsTableAnnotationComposer,
+      $$ConsumptionEventsTableCreateCompanionBuilder,
+      $$ConsumptionEventsTableUpdateCompanionBuilder,
+      (ConsumptionEvent, $$ConsumptionEventsTableReferences),
+      ConsumptionEvent,
+      PrefetchHooks Function({bool productId, bool batchId})
     >;
 typedef $$AppSettingsTableCreateCompanionBuilder =
     AppSettingsCompanion Function({
@@ -3718,6 +4943,8 @@ class $AppDatabaseManager {
       $$ProductsTableTableManager(_db, _db.products);
   $$StockBatchesTableTableManager get stockBatches =>
       $$StockBatchesTableTableManager(_db, _db.stockBatches);
+  $$ConsumptionEventsTableTableManager get consumptionEvents =>
+      $$ConsumptionEventsTableTableManager(_db, _db.consumptionEvents);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
 }

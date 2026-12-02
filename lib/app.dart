@@ -11,6 +11,7 @@ import 'features/orders/orders_screen.dart';
 import 'features/providers.dart';
 import 'features/reorder/reorder_screen.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/stats/stats_screen.dart';
 import 'services/shared_pdf_receiver.dart';
 
 class PantryApp extends ConsumerStatefulWidget {
@@ -106,6 +107,7 @@ class _PantryAppState extends ConsumerState<PantryApp> {
       InventoryScreen(),
       ReorderScreen(),
       OrdersScreen(),
+      StatsScreen(),
       SettingsScreen(),
     ];
 
@@ -202,6 +204,11 @@ class _PantryAppState extends ConsumerState<PantryApp> {
             icon: Icon(Icons.receipt_long_outlined),
             selectedIcon: Icon(Icons.receipt_long),
             label: 'Orders',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.insights_outlined),
+            selectedIcon: Icon(Icons.insights),
+            label: 'Stats',
           ),
           const NavigationDestination(
             icon: Icon(Icons.settings_outlined),

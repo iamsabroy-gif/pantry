@@ -54,6 +54,30 @@ class StockBatches extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// One row per amount taken out of a batch: partial use, finishing it, or
+/// throwing it away. Feeds the monthly consumption stats.
+@DataClassName('ConsumptionEvent')
+class ConsumptionEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get productId =>
+      text().references(Products, #id, onDelete: KeyAction.cascade)();
+  TextColumn get batchId => text().nullable().references(
+        StockBatches,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
+  TextColumn get kind => text()(); // 'used' or 'wasted'
+  /// In [unit]. Negative when a manual edit raised the remaining amount.
+  RealColumn get amount => real()();
+  TextColumn get unit => text()();
+  /// Share of the batch price this amount represents.
+  IntColumn get valuePaise => integer().nullable()();
+  DateTimeColumn get occurredAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class AppSettings extends Table {
   IntColumn get id => integer().withDefault(const Constant(1))();
   BoolColumn get notificationsEnabled =>
@@ -65,7 +89,9 @@ class AppSettings extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Orders, Products, StockBatches, AppSettings])
+@DriftDatabase(
+  tables: [Orders, Products, StockBatches, ConsumptionEvents, AppSettings],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
       : super(executor ?? _openConnection());
@@ -73,7 +99,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +110,20 @@ class AppDatabase extends _$AppDatabase {
             await m.deleteTable('orders');
             await m.deleteTable('products');
             await m.createAll();
+            return;
+          }
+          if (from < 3) {
+            await m.createTable(consumptionEvents);
+            // Batches closed before events were recorded: count the whole
+            // batch at its close date (earlier partial use wasn't dated).
+            await customStatement('''
+              INSERT INTO consumption_events
+                (id, product_id, batch_id, kind, amount, unit, value_paise, occurred_at)
+              SELECT lower(hex(randomblob(16))), product_id, id, state,
+                     quantity, unit, price_paise, closed_at
+              FROM stock_batches
+              WHERE state IN ('used', 'wasted') AND closed_at IS NOT NULL
+            ''');
           }
         },
       );

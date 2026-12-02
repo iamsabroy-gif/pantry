@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../domain/monthly_stats.dart';
 import '../domain/name_normalizer.dart';
 import '../domain/notification_schedule_builder.dart';
 import '../domain/status_rules.dart';
@@ -414,6 +415,7 @@ class PantryRepository {
             amountUnit,
           )!;
           remainingToConsume -= consumedInAmountUnit;
+          await _logConsumption(batch, 'used', batch.remaining, closeTime);
           await (_db.update(_db.stockBatches)
                 ..where((b) => b.id.equals(batch.id)))
               .write(
@@ -426,6 +428,7 @@ class PantryRepository {
         } else {
           final nextRemaining = batch.remaining - converted;
           remainingToConsume = 0;
+          await _logConsumption(batch, 'used', converted, closeTime);
           await (_db.update(_db.stockBatches)
                 ..where((b) => b.id.equals(batch.id)))
               .write(
@@ -442,17 +445,27 @@ class PantryRepository {
     DateTime? now,
   }) async {
     final closeTime = now ?? DateTime.now();
-    await (_db.update(_db.stockBatches)
-          ..where(
-            (b) => b.productId.equals(productId) & b.state.equals('active'),
-          ))
-        .write(
-      StockBatchesCompanion(
-        remaining: const Value(0),
-        state: Value(state),
-        closedAt: Value(closeTime),
-      ),
-    );
+    await _db.transaction(() async {
+      final active = await (_db.select(_db.stockBatches)
+            ..where(
+              (b) => b.productId.equals(productId) & b.state.equals('active'),
+            ))
+          .get();
+      for (final batch in active) {
+        await _logConsumption(batch, state, batch.remaining, closeTime);
+      }
+      await (_db.update(_db.stockBatches)
+            ..where(
+              (b) => b.productId.equals(productId) & b.state.equals('active'),
+            ))
+          .write(
+        StockBatchesCompanion(
+          remaining: const Value(0),
+          state: Value(state),
+          closedAt: Value(closeTime),
+        ),
+      );
+    });
   }
 
   Future<void> closeBatch(
@@ -461,14 +474,48 @@ class PantryRepository {
     DateTime? now,
   }) async {
     final closeTime = now ?? DateTime.now();
-    await (_db.update(_db.stockBatches)..where((b) => b.id.equals(batchId)))
-        .write(
-      StockBatchesCompanion(
-        remaining: const Value(0),
-        state: Value(state),
-        closedAt: Value(closeTime),
-      ),
-    );
+    await _db.transaction(() async {
+      final batch = await (_db.select(_db.stockBatches)
+            ..where((b) => b.id.equals(batchId)))
+          .getSingleOrNull();
+      if (batch != null && batch.state == 'active') {
+        await _logConsumption(batch, state, batch.remaining, closeTime);
+      }
+      await (_db.update(_db.stockBatches)..where((b) => b.id.equals(batchId)))
+          .write(
+        StockBatchesCompanion(
+          remaining: const Value(0),
+          state: Value(state),
+          closedAt: Value(closeTime),
+        ),
+      );
+    });
+  }
+
+  /// Records [amount] (in the batch's unit) taken out of [batch].
+  Future<void> _logConsumption(
+    StockBatch batch,
+    String kind,
+    double amount,
+    DateTime at,
+  ) async {
+    if (amount.abs() <= 1e-9) return;
+    final price = batch.pricePaise;
+    final value = price != null && batch.quantity > 0
+        ? (price * amount / batch.quantity).round()
+        : null;
+    await _db.into(_db.consumptionEvents).insert(
+          ConsumptionEventsCompanion.insert(
+            id: _uuid.v4(),
+            productId: batch.productId,
+            batchId: Value(batch.id),
+            kind: kind,
+            amount: amount,
+            unit: batch.unit,
+            valuePaise: Value(value),
+            occurredAt: at,
+          ),
+        );
   }
 
   Future<void> updateBatch(
@@ -476,17 +523,38 @@ class PantryRepository {
     double? remaining,
     String? unit,
     DateTime? expiresAt,
+    DateTime? now,
   }) async {
-    await (_db.update(_db.stockBatches)..where((b) => b.id.equals(batchId)))
-        .write(
-      StockBatchesCompanion(
-        remaining: remaining != null ? Value(remaining) : const Value.absent(),
-        unit: unit != null ? Value(unit) : const Value.absent(),
-        expiresAt: expiresAt != null
-            ? Value(StatusRules.localMidnight(expiresAt))
-            : const Value.absent(),
-      ),
-    );
+    await _db.transaction(() async {
+      if (remaining != null) {
+        final batch = await (_db.select(_db.stockBatches)
+              ..where((b) => b.id.equals(batchId)))
+            .getSingleOrNull();
+        // A lower remaining amount means some was used; a higher one is a
+        // correction and is recorded as a negative use.
+        if (batch != null &&
+            batch.state == 'active' &&
+            (unit == null || unit == batch.unit)) {
+          await _logConsumption(
+            batch,
+            'used',
+            batch.remaining - remaining,
+            now ?? DateTime.now(),
+          );
+        }
+      }
+      await (_db.update(_db.stockBatches)..where((b) => b.id.equals(batchId)))
+          .write(
+        StockBatchesCompanion(
+          remaining:
+              remaining != null ? Value(remaining) : const Value.absent(),
+          unit: unit != null ? Value(unit) : const Value.absent(),
+          expiresAt: expiresAt != null
+              ? Value(StatusRules.localMidnight(expiresAt))
+              : const Value.absent(),
+        ),
+      );
+    });
   }
 
   Future<void> updateProduct(
@@ -519,6 +587,12 @@ class PantryRepository {
 
   Future<void> deleteOrder(String orderId) async {
     await _db.transaction(() async {
+      final batchIds = _db.selectOnly(_db.stockBatches)
+        ..addColumns([_db.stockBatches.id])
+        ..where(_db.stockBatches.orderId.equals(orderId));
+      await (_db.delete(_db.consumptionEvents)
+            ..where((e) => e.batchId.isInQuery(batchIds)))
+          .go();
       await (_db.delete(_db.stockBatches)
             ..where((b) => b.orderId.equals(orderId)))
           .go();
@@ -574,6 +648,84 @@ class PantryRepository {
           .toList();
       return ProductWithBatches(product: product, batches: batches);
     });
+  }
+
+  /// Spending and consumption for the month containing [month].
+  Future<MonthlyReport> getMonthlyReport(DateTime month) async {
+    final start = MonthlyStats.monthStart(month);
+    final end = MonthlyStats.nextMonth(start);
+
+    final products = await _db.select(_db.products).get();
+    final batches = await _db.select(_db.stockBatches).get();
+    final events = await (_db.select(_db.consumptionEvents)
+          ..where(
+            (e) =>
+                e.occurredAt.isBiggerOrEqualValue(start) &
+                e.occurredAt.isSmallerThanValue(end),
+          ))
+        .get();
+    final orders = await (_db.select(_db.orders)
+          ..where(
+            (o) =>
+                o.orderedAt.isBiggerOrEqualValue(start) &
+                o.orderedAt.isSmallerThanValue(end),
+          ))
+        .get();
+
+    return MonthlyStats.compute(
+      month: start,
+      products: [
+        for (final p in products)
+          StatsProduct(
+            id: p.id,
+            name: p.name,
+            category: p.category,
+            defaultUnit: p.defaultUnit,
+          ),
+      ],
+      batches: [
+        for (final b in batches)
+          StatsBatch(
+            productId: b.productId,
+            quantity: b.quantity,
+            remaining: b.remaining,
+            unit: b.unit,
+            pricePaise: b.pricePaise,
+            purchasedAt: b.purchasedAt,
+            isActive: b.state == 'active',
+          ),
+      ],
+      events: [
+        for (final e in events)
+          StatsEvent(
+            productId: e.productId,
+            kind: e.kind,
+            amount: e.amount,
+            unit: e.unit,
+            valuePaise: e.valuePaise,
+            occurredAt: e.occurredAt,
+          ),
+      ],
+      orders: [
+        for (final o in orders)
+          StatsOrder(orderedAt: o.orderedAt, totalPaise: o.totalAmountPaise),
+      ],
+    );
+  }
+
+  /// [getMonthlyReport], re-run whenever stock, orders or usage change.
+  Stream<MonthlyReport> watchMonthlyReport(DateTime month) async* {
+    yield await getMonthlyReport(month);
+    await for (final _ in _db.tableUpdates(
+      TableUpdateQuery.onAllTables([
+        _db.products,
+        _db.stockBatches,
+        _db.consumptionEvents,
+        _db.orders,
+      ]),
+    )) {
+      yield await getMonthlyReport(month);
+    }
   }
 
   Stream<List<Order>> watchOrders() {
