@@ -84,6 +84,11 @@ class AppSettings extends Table {
       boolean().withDefault(const Constant(true))();
   IntColumn get reminderHour => integer().withDefault(const Constant(9))();
   IntColumn get reminderMinute => integer().withDefault(const Constant(0))();
+  // feature: shop-on-store
+  BoolColumn get shopEnabled => boolean().withDefault(const Constant(true))();
+  /// Store the Re-order list shops on: 'blinkit' or 'instamart'.
+  TextColumn get shopStore =>
+      text().withDefault(const Constant('blinkit'))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -99,7 +104,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -124,6 +129,11 @@ class AppDatabase extends _$AppDatabase {
               FROM stock_batches
               WHERE state IN ('used', 'wasted') AND closed_at IS NOT NULL
             ''');
+          }
+          if (from < 4) {
+            // feature: shop-on-store
+            await m.addColumn(appSettings, appSettings.shopEnabled);
+            await m.addColumn(appSettings, appSettings.shopStore);
           }
         },
       );

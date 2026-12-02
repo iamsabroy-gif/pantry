@@ -866,6 +866,8 @@ class PantryRepository {
     bool? notificationsEnabled,
     int? reminderHour,
     int? reminderMinute,
+    bool? shopEnabled, // feature: shop-on-store
+    String? shopStore, // feature: shop-on-store
   }) async {
     await getSettings();
     await (_db.update(_db.appSettings)..where((s) => s.id.equals(1))).write(
@@ -879,6 +881,10 @@ class PantryRepository {
         reminderMinute: reminderMinute != null
             ? Value(reminderMinute)
             : const Value.absent(),
+        shopEnabled:
+            shopEnabled != null ? Value(shopEnabled) : const Value.absent(),
+        shopStore:
+            shopStore != null ? Value(shopStore) : const Value.absent(),
       ),
     );
   }

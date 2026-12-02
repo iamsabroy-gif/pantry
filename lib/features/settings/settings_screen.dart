@@ -60,6 +60,19 @@ class SettingsScreen extends ConsumerWidget {
                   }
                 },
               ),
+              // feature: shop-on-store
+              const Divider(),
+              SwitchListTile(
+                title: const Text('Shop from Re-order list'),
+                subtitle: const Text(
+                  'Search items on Blinkit or Swiggy Instamart from the '
+                  'Re-order list',
+                ),
+                value: settings.shopEnabled,
+                onChanged: (enabled) => ref
+                    .read(repositoryProvider)
+                    .updateSettings(shopEnabled: enabled),
+              ),
               if (authEnabled) ...[
                 const Divider(),
                 ListTile(

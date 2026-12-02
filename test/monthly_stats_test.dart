@@ -211,6 +211,6 @@ void main() {
     expect(report.items.single.wastedQty, 1);
     expect(report.itemSpendPaise, 12000);
     expect(await migrated.customSelect('PRAGMA user_version').getSingle()
-        .then((r) => r.data.values.first), 3);
+        .then((r) => r.data.values.first), migrated.schemaVersion);
   });
 }

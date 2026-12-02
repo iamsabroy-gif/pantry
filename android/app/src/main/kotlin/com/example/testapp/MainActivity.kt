@@ -1,5 +1,6 @@
 package com.example.testapp
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -25,6 +26,20 @@ class MainActivity : FlutterActivity() {
             } else {
                 result.notImplemented()
             }
+        }
+
+        MethodChannel(messenger, "pantry/store").setMethodCallHandler { call, result ->
+            if (call.method != "open") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val packages = call.argument<List<String>>("packages").orEmpty()
+            val url = call.argument<String>("url")
+            if (url == null) {
+                result.error("bad_args", "url is required", null)
+                return@setMethodCallHandler
+            }
+            result.success(openStore(packages, url))
         }
 
         // Cold start: the share that launched the app.
@@ -67,6 +82,40 @@ class MainActivity : FlutterActivity() {
             pendingPdf = it
             shareChannel?.invokeMethod("sharedPdfAvailable", null)
         }
+    }
+
+    /**
+     * Opens [url] in the first installed app from [packages] that handles it
+     * ("search"); else launches that app's home screen ("app"); else opens the
+     * URL in a browser ("web"). Returns "none" if nothing could be opened.
+     */
+    private fun openStore(packages: List<String>, url: String): String {
+        val uri = Uri.parse(url)
+        for (pkg in packages) {
+            val view = Intent(Intent.ACTION_VIEW, uri)
+                .setPackage(pkg)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (view.resolveActivity(packageManager) != null && tryStart(view)) {
+                return "search"
+            }
+        }
+        for (pkg in packages) {
+            val launch = packageManager.getLaunchIntentForPackage(pkg) ?: continue
+            if (tryStart(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) return "app"
+        }
+        val browser = Intent(Intent.ACTION_VIEW, uri)
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return if (tryStart(browser)) "web" else "none"
+    }
+
+    private fun tryStart(intent: Intent): Boolean = try {
+        startActivity(intent)
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    } catch (e: SecurityException) {
+        false
     }
 
     private fun pdfUriFrom(intent: Intent?): Uri? = when (intent?.action) {

@@ -12,8 +12,14 @@ import '../../domain/units.dart';
 import '../../services/reorder_image_renderer.dart';
 import '../providers.dart';
 import 'reorder_list_state.dart';
+import 'shop_on_store.dart'; // feature: shop-on-store
 
-enum _ExportFormat { png, txt, copy }
+enum _ExportFormat {
+  png,
+  txt,
+  copy,
+  copyAndOpen, // feature: shop-on-store
+}
 
 class ReorderScreen extends ConsumerStatefulWidget {
   const ReorderScreen({super.key});
@@ -136,6 +142,11 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     }
 
     switch (format) {
+      // feature: shop-on-store
+      case _ExportFormat.copyAndOpen:
+        // Ticks are kept: nothing has been bought yet.
+        return copyListAndOpenStore(context, ref, lines.join('\n'));
+
       case _ExportFormat.copy:
         await Clipboard.setData(ClipboardData(text: lines.join('\n')));
         if (!mounted) return;
@@ -181,6 +192,8 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
   Widget build(BuildContext context) {
     final reorderAsync = ref.watch(reorderProvider);
     final edits = ref.watch(reorderEditsProvider);
+    // feature: shop-on-store
+    final shopEnabled = ref.watch(shopOnStoreEnabledProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -197,8 +210,23 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
               if (entries.isEmpty) return const SizedBox.shrink();
               return PopupMenuButton<_ExportFormat>(
                 onSelected: (fmt) => _export(fmt, entries),
-                itemBuilder: (context) => const [
-                  PopupMenuItem(
+                itemBuilder: (context) => [
+                  // feature: shop-on-store
+                  if (shopEnabled) ...[
+                    PopupMenuItem(
+                      value: _ExportFormat.copyAndOpen,
+                      child: ListTile(
+                        leading: const Icon(Icons.storefront_outlined),
+                        title: Text(
+                          'Copy list & open '
+                          '${ref.read(selectedStoreProvider).label}',
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                    const PopupMenuDivider(),
+                  ],
+                  const PopupMenuItem(
                     value: _ExportFormat.png,
                     child: ListTile(
                       leading: Icon(Icons.image_outlined),
@@ -206,7 +234,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: _ExportFormat.txt,
                     child: ListTile(
                       leading: Icon(Icons.description_outlined),
@@ -214,7 +242,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: _ExportFormat.copy,
                     child: ListTile(
                       leading: Icon(Icons.copy),
@@ -274,6 +302,8 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               if (index == 0) {
+                // feature: shop-on-store
+                if (shopEnabled) return const StorePicker();
                 return Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -306,9 +336,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
               final entry = entries[index - 1];
               final ticked = _tickedIds.contains(entry.id);
 
-              return Card(
-                margin: EdgeInsets.zero,
-                child: ListTile(
+              final tile = ListTile(
                   onTap: () => _copySingleName(entry.name),
                   leading: Checkbox(
                     value: ticked,
@@ -380,7 +408,32 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                       ),
                     ],
                   ),
-                ),
+                );
+
+              return Card(
+                margin: EdgeInsets.zero,
+                child: !shopEnabled
+                    ? tile
+                    // feature: shop-on-store
+                    : Column(
+                        children: [
+                          tile,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: ShopItemButton(
+                                name: entry.name,
+                                onOpened: () {
+                                  if (mounted) {
+                                    setState(() => _tickedIds.add(entry.id));
+                                  }
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
               );
             },
           );
