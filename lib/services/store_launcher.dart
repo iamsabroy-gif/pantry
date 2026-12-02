@@ -8,23 +8,31 @@ enum GroceryStore {
     // Blinkit's app (formerly Grofers).
     packages: ['com.grofers.customerapp'],
     homeUrl: 'https://blinkit.com/',
+    acceptsListFile: true,
   ),
   instamart(
     label: 'Instamart',
     // Standalone Instamart app first, then the main Swiggy app.
     packages: ['in.swiggy.android.instamart', 'in.swiggy.android'],
     homeUrl: 'https://www.swiggy.com/instamart',
+    // Sharing the list PDF to Instamart failed on a real phone.
+    acceptsListFile: false,
   );
 
   const GroceryStore({
     required this.label,
     required this.packages,
     required this.homeUrl,
+    required this.acceptsListFile,
   });
 
   final String label;
   final List<String> packages;
   final String homeUrl;
+
+  /// Whether the app takes a shared list file and finds the items in it
+  /// (Blinkit: "Sharing 1 file with blinkit > Find items").
+  final bool acceptsListFile;
 
   /// The store's web search page for [query].
   Uri searchUri(String query) => switch (this) {

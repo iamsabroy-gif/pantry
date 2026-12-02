@@ -197,6 +197,8 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     final edits = ref.watch(reorderEditsProvider);
     // feature: shop-on-store
     final shopEnabled = ref.watch(shopOnStoreEnabledProvider);
+    final canFindItems =
+        shopEnabled && ref.watch(selectedStoreProvider).acceptsListFile;
 
     return Scaffold(
       appBar: AppBar(
@@ -215,7 +217,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                 onSelected: (fmt) => _export(fmt, entries),
                 itemBuilder: (context) => [
                   // feature: shop-on-store
-                  if (shopEnabled) ...[
+                  if (canFindItems) ...[
                     PopupMenuItem(
                       value: _ExportFormat.findItems,
                       child: ListTile(

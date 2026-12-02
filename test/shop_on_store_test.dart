@@ -155,6 +155,12 @@ void main() {
           ['in.swiggy.android.instamart', 'in.swiggy.android']);
       expect(find.textContaining('paste it in search'), findsOneWidget);
 
+      // Instamart doesn't take list files: no "Find items" export.
+      await tester.tap(find.text('Export'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Find items on'), findsNothing);
+      expect(find.text('Copy text'), findsOneWidget);
+
       final saved = await tester
           .runAsync(() => db.select(db.appSettings).getSingle());
       expect(saved!.shopStore, 'instamart');
