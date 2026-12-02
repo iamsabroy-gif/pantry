@@ -67,8 +67,7 @@ class SettingsScreen extends ConsumerWidget {
               SwitchListTile(
                 title: const Text('Shop from Re-order list'),
                 subtitle: const Text(
-                  'Search items on Blinkit or Swiggy Instamart from the '
-                  'Re-order list',
+                  'Search items on Blinkit from the Re-order list',
                 ),
                 value: settings.shopEnabled,
                 onChanged: (enabled) => ref

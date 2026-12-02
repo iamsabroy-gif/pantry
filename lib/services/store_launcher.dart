@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Grocery apps the Re-order list can shop on.
+/// Grocery apps the Re-order list can shop on. Only Blinkit for now:
+/// Swiggy Instamart was removed after sharing to it failed on a real phone.
 enum GroceryStore {
   blinkit(
     label: 'Blinkit',
@@ -9,14 +10,6 @@ enum GroceryStore {
     packages: ['com.grofers.customerapp'],
     homeUrl: 'https://blinkit.com/',
     acceptsListFile: true,
-  ),
-  instamart(
-    label: 'Instamart',
-    // Standalone Instamart app first, then the main Swiggy app.
-    packages: ['in.swiggy.android.instamart', 'in.swiggy.android'],
-    homeUrl: 'https://www.swiggy.com/instamart',
-    // Sharing the list PDF to Instamart failed on a real phone.
-    acceptsListFile: false,
   );
 
   const GroceryStore({
@@ -37,10 +30,6 @@ enum GroceryStore {
   /// The store's web search page for [query].
   Uri searchUri(String query) => switch (this) {
     GroceryStore.blinkit => Uri.https('blinkit.com', '/s/', {'q': query}),
-    GroceryStore.instamart => Uri.https('www.swiggy.com', '/instamart/search', {
-      'custom_back': 'true',
-      'query': query,
-    }),
   };
 }
 

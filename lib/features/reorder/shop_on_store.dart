@@ -1,4 +1,4 @@
-// Feature: shop on store (Blinkit / Swiggy Instamart) from the Re-order list.
+// Feature: shop on Blinkit from the Re-order list.
 //
 // Turned on/off in Settings ("Shop from Re-order list"). To remove the feature
 // entirely, delete this file and lib/services/store_launcher.dart, then remove
@@ -25,11 +25,10 @@ final storeLauncherProvider = Provider<StoreLauncher>(
   (ref) => const StoreLauncher(),
 );
 
-/// The store the Re-order list shops on (saved in settings).
-final selectedStoreProvider = Provider<GroceryStore>((ref) {
-  final saved = ref.watch(settingsProvider).value?.shopStore;
-  return GroceryStore.values.asNameMap()[saved] ?? GroceryStore.blinkit;
-});
+/// The store the Re-order list shops on (Blinkit is the only one).
+final selectedStoreProvider = Provider<GroceryStore>(
+  (ref) => GroceryStore.blinkit,
+);
 
 void _showResult(
   BuildContext context,
@@ -57,10 +56,7 @@ final shareDirProvider = Provider<Future<Directory>>((ref) async {
   return Directory('${(await getTemporaryDirectory()).path}/shared');
 });
 
-Future<File> writeShoppingListPdf(
-  Directory dir,
-  List<String> itemNames,
-) async {
+Future<File> writeShoppingListPdf(Directory dir, List<String> itemNames) async {
   await dir.create(recursive: true);
   final file = File('${dir.path}/pantry_shopping_list.pdf');
   await file.writeAsBytes(await ShoppingListPdf.build(itemNames));
@@ -98,58 +94,6 @@ Future<void> findItemsInStore(
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
-}
-
-/// "Shop on [Blinkit | Instamart]" header for the Re-order list.
-class StorePicker extends ConsumerWidget {
-  const StorePicker({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
-    final store = ref.watch(selectedStoreProvider);
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Text(
-                'Shop on',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SegmentedButton<GroceryStore>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final s in GroceryStore.values)
-                      ButtonSegment(value: s, label: Text(s.label)),
-                  ],
-                  selected: {store},
-                  onSelectionChanged: (sel) => ref
-                      .read(repositoryProvider)
-                      .updateSettings(shopStore: sel.first.name),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Tap ${store.label} on an item to search it there; it gets '
-            'ticked off. Tap the item name to copy it.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Opens the item's search in the selected store. Calls [onOpened] when

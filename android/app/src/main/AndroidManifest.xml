@@ -81,8 +81,6 @@
     <queries>
         <!-- feature: shop-on-store. Grocery apps opened from the Re-order list -->
         <package android:name="com.grofers.customerapp"/>
-        <package android:name="in.swiggy.android"/>
-        <package android:name="in.swiggy.android.instamart"/>
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <category android:name="android.intent.category.BROWSABLE"/>

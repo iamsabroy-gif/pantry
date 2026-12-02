@@ -308,8 +308,6 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               if (index == 0) {
-                // feature: shop-on-store
-                if (shopEnabled) return const StorePicker();
                 return Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -330,9 +328,11 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                         color: Theme.of(context).colorScheme.primary,
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Tap an item to copy its name for Blinkit search, or use Export above.',
+                          shopEnabled // feature: shop-on-store
+                              ? 'Tap Blinkit on an item to search it there; it gets ticked off. Or use Export > Find items on Blinkit.'
+                              : 'Tap an item to copy its name for Blinkit search, or use Export above.',
                         ),
                       ),
                     ],

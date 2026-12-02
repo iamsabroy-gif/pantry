@@ -36,11 +36,6 @@ void main() {
       GroceryStore.blinkit.searchUri('Amul Taaza Milk').toString(),
       'https://blinkit.com/s/?q=Amul+Taaza+Milk',
     );
-    expect(
-      GroceryStore.instamart.searchUri('Curd & Paneer').toString(),
-      'https://www.swiggy.com/instamart/search?custom_back=true&query=Curd+%26+Paneer',
-    );
-    expect(GroceryStore.instamart.packages.first, 'in.swiggy.android.instamart');
   });
 
   group('Re-order screen', () {
@@ -126,7 +121,6 @@ void main() {
     testWidgets('store button searches the cleaned name and ticks the item',
         (tester) async {
       await pump(tester);
-      expect(find.text('Shop on'), findsOneWidget);
       expect(checkbox(tester).value, isFalse);
 
       await tester.tap(find.widgetWithText(FilledButton, 'Blinkit'));
@@ -137,33 +131,19 @@ void main() {
       expect(checkbox(tester).value, isTrue);
     });
 
-    testWidgets('switching to Instamart; app-home fallback shows a hint',
-        (tester) async {
+    testWidgets('app-home fallback shows a paste hint', (tester) async {
       await pump(tester);
-      await tester.tap(find.text('Instamart').first);
-      for (var i = 0; i < 5; i++) {
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)));
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.widgetWithText(FilledButton, 'Instamart'), findsOneWidget);
-
       channelResult = 'app';
-      await tester.tap(find.widgetWithText(FilledButton, 'Instamart'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Blinkit'));
       await tester.pumpAndSettle();
-      expect(calls.single['packages'],
-          ['in.swiggy.android.instamart', 'in.swiggy.android']);
       expect(find.textContaining('paste it in search'), findsOneWidget);
+    });
 
-      // Instamart doesn't take list files: no "Find items" export.
-      await tester.tap(find.text('Export'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Find items on'), findsNothing);
-      expect(find.text('Copy text'), findsOneWidget);
-
-      final saved = await tester
-          .runAsync(() => db.select(db.appSettings).getSingle());
-      expect(saved!.shopStore, 'instamart');
+    testWidgets('no store picker; Blinkit is the only store', (tester) async {
+      await pump(tester);
+      expect(find.text('Shop on'), findsNothing);
+      expect(find.text('Instamart'), findsNothing);
+      expect(find.textContaining('Tap Blinkit on an item'), findsOneWidget);
     });
 
     testWidgets('nothing opened: item stays unticked', (tester) async {
@@ -263,6 +243,5 @@ void main() {
     final s = await PantryRepository(db).getSettings();
     expect(s.reminderHour, 7);
     expect(s.shopEnabled, isTrue);
-    expect(s.shopStore, 'blinkit');
   });
 }
