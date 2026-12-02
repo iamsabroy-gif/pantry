@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app_version.dart';
 import '../providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -87,6 +89,29 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () => ref.read(authProvider.notifier).signOut(),
                 ),
               ],
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: const Text('App version'),
+                subtitle: Text(
+                  [
+                    AppVersion.label,
+                    if (AppVersion.details.isNotEmpty) AppVersion.details,
+                  ].join('\n'),
+                ),
+                isThreeLine: AppVersion.details.isNotEmpty,
+                onLongPress: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  await Clipboard.setData(
+                    ClipboardData(
+                      text: '${AppVersion.label} ${AppVersion.details}'.trim(),
+                    ),
+                  );
+                  messenger.showSnackBar(
+                    const SnackBar(content: Text('Version copied.')),
+                  );
+                },
+              ),
             ],
           );
         },

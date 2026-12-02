@@ -67,12 +67,25 @@ jobs:
         if: steps.signing.outputs.skip != 'true'
         run: flutter pub get
 
+      - name: Read version
+        id: version
+        if: steps.signing.outputs.skip != 'true'
+        run: |
+          name=$(grep -E '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*//; s/\+.*//')
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "commit=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
       - name: Build APK
         if: steps.signing.outputs.skip != 'true'
         run: |
           flutter build apk --release \
             --dart-define-from-file=env.json \
-            --build-number=${{ github.run_number }}
+            --build-name=${{ steps.version.outputs.name }} \
+            --build-number=${{ github.run_number }} \
+            --dart-define=APP_VERSION=${{ steps.version.outputs.name }} \
+            --dart-define=APP_BUILD=${{ github.run_number }} \
+            --dart-define=APP_COMMIT=${{ steps.version.outputs.commit }} \
+            --dart-define=APP_BRANCH=${{ github.ref_name }}
           cp build/app/outputs/flutter-apk/app-release.apk pantry.apk
 
       - name: Publish release
@@ -80,10 +93,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Build ${{ github.run_number }} (${{ github.ref_name }})
+          name: Pantry v${{ steps.version.outputs.name }} (build ${{ github.run_number }}, ${{ github.ref_name }})
           target_commitish: ${{ github.sha }}
           body: |
-            Commit ${{ github.sha }} on `${{ github.ref_name }}`.
+            Version **${{ steps.version.outputs.name }} (build ${{ github.run_number }})**, commit ${{ steps.version.outputs.commit }} on `${{ github.ref_name }}`.
+            The app shows this under Settings > App version.
             Install on Android: download `pantry.apk` below and open it.
           files: pantry.apk
           make_latest: ${{ github.ref_name == 'main' }}
