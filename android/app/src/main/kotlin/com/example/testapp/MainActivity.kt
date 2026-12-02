@@ -28,6 +28,7 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        // feature: shop-on-store
         MethodChannel(messenger, "pantry/store").setMethodCallHandler { call, result ->
             if (call.method != "open") {
                 result.notImplemented()
@@ -84,6 +85,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // feature: shop-on-store
     /**
      * Opens [url] in the first installed app from [packages] that handles it
      * ("search"); else launches that app's home screen ("app"); else opens the

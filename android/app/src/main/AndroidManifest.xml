@@ -68,7 +68,7 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
-        <!-- Grocery apps opened from the Re-order list -->
+        <!-- feature: shop-on-store. Grocery apps opened from the Re-order list -->
         <package android:name="com.grofers.customerapp"/>
         <package android:name="in.swiggy.android"/>
         <package android:name="in.swiggy.android.instamart"/>
