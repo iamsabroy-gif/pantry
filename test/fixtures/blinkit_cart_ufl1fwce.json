@@ -1,0 +1,35 @@
+{
+  "_note": "Blinkit shared-cart link, captured 2026-12-01. og:description verified identical to blinkit_cart_16.html.",
+  "share_text": "Hi, I have created a cart with 16 items worth ₹925. Please review and make the payment to place the order on Blinkit.\nhttps://link.blinkit.com/bln/ufl1fwce",
+  "short_url": "https://link.blinkit.com/bln/ufl1fwce",
+  "preview_meta": {
+    "og:title": "16 items in cart",
+    "og:description": "Amul Taaza Homogenised Toned Milk, Orange Carrot, Desi Tomato, Raw Papaya, Haringhata White Eggs, Sweet Potato, Green Chilli, Yellaki Banana, Organically Grown Green Cucumber, Green Capsicum, Shimla Apple, New Chandramukhi Potato, Sweet Lime (Mosambi), Cauliflower, Tata Sampann High In Fibre Poha (Thick)",
+    "og:image": "https://cdn.grofers.com/da/cms-assets/cms/product/9a4088cc-db19-4add-b3ce-2edd4d09f4ae.png?bg_token=color.surface.quaternary"
+  },
+  "browser_redirect_url": "https://blinkit.com/?deep_link_value=grofers%3A%2F%2Fshare-cart%3Fshared_cart_id%3De732cd5c-3f03-44d2-9229-37cdef7f50b2%26layout_id%3Dassist_waiting_for_payment&short_id=ufl1fwce&tracking_id=23babb7b-3d16-43ee-a344-c76c09add0a6",
+  "expected": {
+    "declared_units": 16,
+    "total_rupees": 925,
+    "shared_cart_id": "e732cd5c-3f03-44d2-9229-37cdef7f50b2",
+    "names": [
+      "Amul Taaza Homogenised Toned Milk",
+      "Orange Carrot",
+      "Desi Tomato",
+      "Raw Papaya",
+      "Haringhata White Eggs",
+      "Sweet Potato",
+      "Green Chilli",
+      "Yellaki Banana",
+      "Organically Grown Green Cucumber",
+      "Green Capsicum",
+      "Shimla Apple",
+      "New Chandramukhi Potato",
+      "Sweet Lime (Mosambi)",
+      "Cauliflower",
+      "Tata Sampann High In Fibre Poha (Thick)"
+    ],
+    "distinct_products": 15,
+    "note": "16 = units, not products (milk qty 2, confirmed by invoice 4147929743). No item is missing."
+  }
+}

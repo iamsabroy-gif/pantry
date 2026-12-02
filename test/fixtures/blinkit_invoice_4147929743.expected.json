@@ -1,0 +1,213 @@
+{
+  "_note": "Expected parser output for test/fixtures/private/blinkit_invoice_4147929743.pdf. Personal data (buyer name/address) deliberately excluded.",
+  "order_id": "4147929743",
+  "invoice_date": "2026-11-26",
+  "invoices": [
+    {
+      "invoice_number": "C373351T27088138",
+      "seller": "Zomato Hyperpure Private Limited",
+      "items": [
+        {
+          "sr": 1,
+          "upc": "3600288010000",
+          "name": "New Chandramukhi Potato",
+          "pack_type": "Pack",
+          "hsn": "07011000",
+          "mrp": 27,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 27.0,
+          "handling_share": 0.41
+        },
+        {
+          "sr": 2,
+          "upc": "8904308461261",
+          "name": "Green Chilli",
+          "pack_type": "Pack",
+          "hsn": "07091000",
+          "mrp": 15,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 15.0,
+          "handling_share": 0.23
+        },
+        {
+          "sr": 3,
+          "upc": "551105906090",
+          "name": "Raw Papaya",
+          "pack_type": "Pack",
+          "hsn": "07061000",
+          "mrp": 20,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 20.0,
+          "handling_share": 0.31
+        },
+        {
+          "sr": 4,
+          "upc": "8906056341970",
+          "name": "Haringhata White Eggs",
+          "pack_type": "Pack",
+          "hsn": "04081100",
+          "mrp": 65,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 65.0,
+          "handling_share": 1.0
+        },
+        {
+          "sr": 5,
+          "upc": "5511006000011",
+          "name": "Cauliflower",
+          "pack_type": "Pack",
+          "hsn": "07061000",
+          "mrp": 38,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 38.0,
+          "handling_share": 0.58
+        },
+        {
+          "sr": 6,
+          "upc": "5512418005000",
+          "name": "Desi Tomato",
+          "pack_type": "Pack",
+          "hsn": "07020000",
+          "mrp": 28,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 28.0,
+          "handling_share": 0.43
+        },
+        {
+          "sr": 7,
+          "upc": "5513835000021",
+          "name": "Shimla Apple",
+          "pack_type": "Pack",
+          "hsn": "07061000",
+          "mrp": 152,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 152.0,
+          "handling_share": 2.34
+        },
+        {
+          "sr": 8,
+          "upc": "5511199005000",
+          "name": "Orange Carrot",
+          "pack_type": "Pack",
+          "hsn": "08051000",
+          "mrp": 63,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 63.0,
+          "handling_share": 0.97
+        },
+        {
+          "sr": 9,
+          "upc": "8904308461629",
+          "name": "Yellaki Banana",
+          "pack_type": "Pack",
+          "hsn": "08031010",
+          "mrp": 51,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 51.0,
+          "handling_share": 0.78
+        },
+        {
+          "sr": 10,
+          "upc": "5512443000010",
+          "name": "Sweet Lime (Mosambi)",
+          "pack_type": "Pack",
+          "hsn": "08101000",
+          "mrp": 69,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 69.0,
+          "handling_share": 1.06
+        },
+        {
+          "sr": 11,
+          "upc": "5511248002500",
+          "name": "Green Capsicum",
+          "pack_type": "Pack",
+          "hsn": "07070000",
+          "mrp": 35,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 35.0,
+          "handling_share": 0.54
+        },
+        {
+          "sr": 12,
+          "upc": "8901262150064",
+          "name": "Amul Taaza Homogenised Toned Milk",
+          "pack_type": "Tetra Pak",
+          "hsn": "04012000",
+          "mrp": 80,
+          "discount": 0,
+          "qty": 2,
+          "line_total": 160.0,
+          "handling_share": 2.46
+        },
+        {
+          "sr": 13,
+          "upc": "3601491005001",
+          "name": "Sweet Potato",
+          "pack_type": "Pack",
+          "hsn": "07011000",
+          "mrp": 37,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 37.0,
+          "handling_share": 0.57
+        },
+        {
+          "sr": 14,
+          "upc": "5513636005000",
+          "name": "Organically Grown Green Cucumber",
+          "pack_type": null,
+          "hsn": "07061000",
+          "mrp": 58,
+          "discount": 0,
+          "qty": 1,
+          "line_total": 58.0,
+          "handling_share": 0.89
+        }
+      ],
+      "total_qty": 15,
+      "grand_total": 830.57,
+      "handling_charge_total": 12.57
+    },
+    {
+      "invoice_number": "C17945T270140567",
+      "seller": "BLINK COMMERCE PRIVATE LIMITED",
+      "items": [
+        {
+          "sr": 1,
+          "upc": "8904043904061",
+          "name": "Tata Sampann High In Fibre Poha (Thick)",
+          "pack_type": "Pouch",
+          "hsn": "19041020",
+          "mrp": 117,
+          "discount": 24,
+          "qty": 1,
+          "taxable_value": 88.57,
+          "cgst_pct": 2.5,
+          "cgst": 2.21,
+          "sgst_pct": 2.5,
+          "sgst": 2.21,
+          "line_total": 93.0,
+          "handling_share": 1.43
+        }
+      ],
+      "total_qty": 1,
+      "grand_total": 94.43,
+      "handling_charge_total": 1.362
+    }
+  ],
+  "order_total": 925.0,
+  "distinct_products": 15,
+  "total_units": 16
+}

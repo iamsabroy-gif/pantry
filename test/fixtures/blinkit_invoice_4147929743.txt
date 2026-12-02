@@ -1,0 +1,1209 @@
+Tax Invoice
+Sold By / Seller
+Zomato Hyperpure Private Limited
+18, Raja SC mullik road, Kolkata-700047
+700047
+GSTIN
+
+: 19AAACZ8867B1ZX
+
+FSSAI License Number
+
+: 10020064002537
+
+CIN
+
+: U74900DL2015PTC286208
+
+PAN
+
+: AAACZ8867B
+
+Invoice Number: C373351T27088138
+
+Invoice To
+REDACTED
+
+Order Id
+
+: 4147929743
+
+: REDACTED
+
+Invoice Date
+
+: 2026-11-26
+
+Address
+
+: REDACTED
+
+Place of Supply
+
+: West Bengal
+
+Pin code
+
+: REDACTED
+
+State
+
+: West Bengal
+SGST
+(%)
+
+Cess
+(%)
+
+Addition
+al Cess
+Val
+
+Sr.
+no
+
+UPC
+
+Item Description
+
+1
+
+3600288010
+000
+
+New Chandramukhi Potato(Pack)
+(HSN-07011000)
+
+-
+
+-
+
+Delivery and other charges
+
+2
+
+8904308461
+261
+
+Green Chilli(Pack) (HSN07091000)
+
+-
+
+-
+
+Delivery and other charges
+
+3
+
+5511059060
+90
+
+Raw Papaya(Pack) (HSN07061000)
+
+-
+
+-
+
+Delivery and other charges
+
+4
+
+8906056341
+970
+
+Haringhata White Eggs(Pack)
+(HSN-04081100)
+
+-
+
+-
+
+Delivery and other charges
+
+5
+
+5511006000
+011
+
+Cauliflower(Pack) (HSN07061000)
+
+-
+
+-
+
+Delivery and other charges
+
+6
+
+5512418005
+000
+
+Desi Tomato(Pack) (HSN07020000)
+
+-
+
+-
+
+Delivery and other charges
+
+7
+
+5513835000
+021
+
+Shimla Apple(Pack) (HSN07061000)
+
+-
+
+-
+
+8
+
+MRP
+
+Discou
+nt
+
+Qty.
+
+Taxable
+Value
+
+CGST
+(%)
+
+CGST
+(INR)
+
+SGST
+(INR)
+
+Total
+
+27.00
+
+0.00
+
+1
+
+27.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+27.00
+
+-
+
+-
+
+-
+
+0.41
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.41
+
+15.00
+
+0.00
+
+1
+
+15.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+15.00
+
+-
+
+-
+
+-
+
+0.23
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.23
+
+20.00
+
+0.00
+
+1
+
+20.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+20.00
+
+-
+
+-
+
+-
+
+0.31
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.31
+
+65.00
+
+0.00
+
+1
+
+65.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+65.00
+
+-
+
+-
+
+-
+
+1.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+1.00
+
+38.00
+
+0.00
+
+1
+
+38.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+38.00
+
+-
+
+-
+
+-
+
+0.58
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.58
+
+28.00
+
+0.00
+
+1
+
+28.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+28.00
+
+-
+
+-
+
+-
+
+0.43
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.43
+
+152.00
+
+0.00
+
+1
+
+152.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+152.00
+
+Delivery and other charges
+
+-
+
+-
+
+-
+
+2.34
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+2.34
+
+5511199005
+000
+
+Orange Carrot(Pack) (HSN08051000)
+
+63.00
+
+0.00
+
+1
+
+63.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+63.00
+
+-
+
+-
+
+Delivery and other charges
+
+-
+
+-
+
+-
+
+0.97
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.97
+
+9
+
+8904308461
+629
+
+Yellaki Banana(Pack) (HSN08031010)
+
+51.00
+
+0.00
+
+1
+
+51.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+51.00
+
+-
+
+-
+
+Delivery and other charges
+
+-
+
+-
+
+-
+
+0.78
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.78
+
+10
+
+5512443000
+010
+
+Sweet Lime (Mosambi)(Pack)
+(HSN-08101000)
+
+69.00
+
+0.00
+
+1
+
+69.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+69.00
+
+-
+
+-
+
+Delivery and other charges
+
+-
+
+-
+
+-
+
+1.06
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+1.06
+
+11
+
+5511248002
+500
+
+Green Capsicum(Pack) (HSN07070000)
+
+35.00
+
+0.00
+
+1
+
+35.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+35.00
+
+-
+
+-
+
+Delivery and other charges
+
+12
+
+8901262150
+064
+
+Amul Taaza Homogenised Toned
+Milk(Tetra Pak) (HSN-04012000)
+
+-
+
+-
+
+13
+
+-
+
+-
+
+-
+
+0.54
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.54
+
+80.00
+
+0.00
+
+2
+
+160.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+160.00
+
+Delivery and other charges
+
+-
+
+-
+
+-
+
+2.46
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+2.46
+
+3601491005
+001
+
+Sweet Potato(Pack) (HSN07011000)
+
+37.00
+
+0.00
+
+1
+
+37.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+37.00
+
+-
+
+-
+
+Delivery and other charges
+
+-
+
+-
+
+-
+
+0.57
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.57
+
+14
+
+5513636005
+000
+
+Organically Grown Green
+Cucumber (HSN-07061000)
+
+58.00
+
+0.00
+
+1
+
+58.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+58.00
+
+-
+
+-
+
+Delivery and other charges
+
+-
+
+-
+
+-
+
+0.89
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.00
+
+0.89
+
+15
+
+830.57
+
+Total
+
+Amount in Words: Rupees Eight Hundred Thirty and Fifty Seven Paisa Only
+
+0.00
+
+0.00
+
+830.57
+
+Blink Commerce Private Limited
+GSTIN
+
+06AAFCG9846E1ZF
+
+PAN
+
+AAFCG9846E
+
+CIN
+
+U74140HR2015FTC055568
+
+FSSAI License Number
+
+12822019000368
+Authorised Signatory
+
+Whether the tax is payable on reverse charge - No
+Annexure
+S.No.
+1
+
+Nature of charge
+
+Tax Rate
+
+Handling charge
+
+0.00
+
+Cess Rate
+
+Taxable Value
+
+0.00
+
+Total
+
+CGST
+
+SGST
+
+Cess
+
+12.570
+
+0.000
+
+0.000
+
+0.000
+
+12.570
+
+0.000
+
+0.000
+
+0.000
+
+Terms & Conditions:
+1. If you have any issues or queries in respect of your order, please contact customer chat support through Blinkit platform or drop in email at info@blinkit.com
+2. In case you need to get more information about seller's or Blinkit's FSSAI status, please visit https://foscos.fssai.gov.in/ and use the FBO search option with FSSAI
+License / Registration number.
+3. Please note that we never ask for bank account details such as CVV, account number, UPI Pin, etc. across our support channels. For your safety please do not
+share these details with anyone over any medium.
+4. MRP displayed on the platform is as printed on the product package. Actual MRP and amount payable may be a function of offers/ discounts and/ or the revised
+GST rates made effective by Govt. from 22 Sep 2025 onwards.
+5. Delivery & other charges are ancillary to the principal supply of items/goods, wherever applicable.
+
+Tax Invoice
+Sold By / Seller
+BLINK COMMERCE PRIVATE LIMITED
+18, Raja SC mullik road, Kolkata-700047
+700047
+GSTIN
+
+: 19AAFCG9846E1Z8
+
+FSSAI License Number
+
+: 12822019000368
+
+CIN
+
+: U74140HR2015FTC055568
+
+PAN
+
+: AAFCG9846E
+
+Invoice Number: C17945T270140567
+
+Invoice To
+REDACTED
+
+Order Id
+
+: 4147929743
+
+: REDACTED
+
+Invoice Date
+
+: 2026-11-26
+
+Address
+
+: REDACTED
+
+Place of Supply
+
+: West Bengal
+
+Pin code
+
+: REDACTED
+
+State
+
+: West Bengal
+SGST
+(%)
+
+Cess
+(%)
+
+Addition
+al Cess
+Val
+
+Sr.
+no
+
+UPC
+
+Item Description
+
+MRP
+
+Discou
+nt
+
+Qty.
+
+1
+
+8904043904
+061
+
+Tata Sampann High In Fibre Poha
+(Thick)(Pouch) (HSN-19041020)
+
+117.00
+
+24.00
+
+1
+
+88.57
+
+2.50
+
+2.21
+
+2.50
+
+2.21
+
+0.00
+
+0.00
+
+93.00
+
+-
+
+-
+
+Delivery and other charges
+
+-
+
+-
+
+-
+
+1.36
+
+2.50
+
+0.03
+
+2.50
+
+0.03
+
+0.00
+
+0.00
+
+1.43
+
+1
+
+89.93
+
+Total
+
+Taxable
+Value
+
+CGST
+(%)
+
+CGST
+(INR)
+
+SGST
+(INR)
+
+2.25
+
+2.25
+
+Total
+
+94.43
+
+Amount in Words: Rupees Ninety Four and Forty Three Paisa Only
+Blink Commerce Private Limited
+GSTIN
+
+06AAFCG9846E1ZF
+
+PAN
+
+AAFCG9846E
+
+CIN
+
+U74140HR2015FTC055568
+
+FSSAI License Number
+
+12822019000368
+Authorised Signatory
+
+Whether the tax is payable on reverse charge - No
+Annexure
+S.No.
+1
+
+Nature of charge
+
+Tax Rate
+
+Handling charge
+
+5.00
+
+Cess Rate
+
+Taxable Value
+
+0.00
+
+Total
+
+CGST
+
+SGST
+
+Cess
+
+1.362
+
+0.034
+
+0.034
+
+0.000
+
+1.362
+
+0.034
+
+0.034
+
+0.000
+
+Terms & Conditions:
+1. If you have any issues or queries in respect of your order, please contact customer chat support through Blinkit platform or drop in email at info@blinkit.com
+2. In case you need to get more information about seller's or Blinkit's FSSAI status, please visit https://foscos.fssai.gov.in/ and use the FBO search option with FSSAI
+License / Registration number.
+3. Please note that we never ask for bank account details such as CVV, account number, UPI Pin, etc. across our support channels. For your safety please do not
+share these details with anyone over any medium.
+4. MRP displayed on the platform is as printed on the product package. Actual MRP and amount payable may be a function of offers/ discounts and/ or the revised
+GST rates made effective by Govt. from 22 Sep 2025 onwards.
+5. Delivery & other charges are ancillary to the principal supply of items/goods, wherever applicable.
+
+

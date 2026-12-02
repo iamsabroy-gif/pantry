@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../providers.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settingsAsync = ref.watch(settingsProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: settingsAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Error: $e')),
+        data: (settings) {
+          final time = TimeOfDay(
+            hour: settings.reminderHour,
+            minute: settings.reminderMinute,
+          );
+
+          return ListView(
+            children: [
+              SwitchListTile(
+                title: const Text('Daily use-soon reminders'),
+                subtitle: const Text(
+                  'Notify once a day when items are expiring soon',
+                ),
+                value: settings.notificationsEnabled,
+                onChanged: (enabled) async {
+                  if (enabled) {
+                    await ref.read(reminderServiceProvider).requestPermission();
+                  }
+                  await ref
+                      .read(repositoryProvider)
+                      .updateSettings(notificationsEnabled: enabled);
+                  await ref.read(reminderServiceProvider).rescheduleAll();
+                },
+              ),
+              ListTile(
+                enabled: settings.notificationsEnabled,
+                title: const Text('Reminder time'),
+                subtitle: Text(time.format(context)),
+                trailing: const Icon(Icons.access_time),
+                onTap: () async {
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: time,
+                  );
+                  if (picked != null) {
+                    await ref
+                        .read(repositoryProvider)
+                        .updateSettings(
+                          reminderHour: picked.hour,
+                          reminderMinute: picked.minute,
+                        );
+                    await ref.read(reminderServiceProvider).rescheduleAll();
+                  }
+                },
+              ),
+              if (authEnabled) ...[
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.account_circle_outlined),
+                  title: const Text('Signed in as'),
+                  subtitle: Text(ref.watch(authProvider).value?.email ?? ''),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.logout),
+                  title: const Text('Sign out'),
+                  subtitle: const Text('Your pantry data stays on this phone'),
+                  onTap: () => ref.read(authProvider.notifier).signOut(),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

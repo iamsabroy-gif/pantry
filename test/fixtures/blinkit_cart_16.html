@@ -1,0 +1,158 @@
+<html>
+<head>
+  <meta property="og:title" content="16 items in cart">
+  <meta property="og:description" content="Amul Taaza Homogenised Toned Milk, Orange Carrot, Desi Tomato, Raw Papaya, Haringhata White Eggs, Sweet Potato, Green Chilli, Yellaki Banana, Organically Grown Green Cucumber, Green Capsicum, Shimla Apple, New Chandramukhi Potato, Sweet Lime (Mosambi), Cauliflower, Tata Sampann High In Fibre Poha (Thick)">
+  <meta property="og:image" content="https://cdn.grofers.com/da/cms-assets/cms/product/9a4088cc-db19-4add-b3ce-2edd4d09f4ae.png?bg_token=color.surface.quaternary">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blinkit UI</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background-color: #f0f0f0;
+      padding: 20px;
+      display: none;
+    }
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      max-width: 400px;
+      width: 100%;
+      flex-direction: column;
+    }
+    .card-content {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      width: 100%;
+    }
+    .icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+    .text {
+      flex-grow: 1;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    .button {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.3s;
+      margin-top: 15px;
+    }
+    a.button {
+      display: block;
+      text-decoration: none;
+    }
+    .button:hover {
+      background-color: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="ui-container">
+    <div class="card">
+      <div class="card-content">
+        <img src="https://cdn.grofers.com/short-url-service/public/well-known/blinkit_icon.png" alt="App Icon" class="icon">
+        <div class="text">Blinkit: Grocery in 10 minutes</div>
+      </div>
+      <a class="button" id="app-button" style="display: none">Open Blinkit app</a>
+      <button class="button" id="fallback-button" onclick="window.location.href='https:\/\/play.google.com\/store\/apps\/details?id=com.grofers.customerapp\u0026referrer=https%3A%2F%2Flink.blinkit.com%2Fbln%2Fufl1fwce\u0026short_id=ufl1fwce\u0026tracking_id=bf136162-51d2-42dc-8222-e0a2d379c6ae';">Continue on web</button>
+    </div>
+  </div>
+
+  <script>
+    const appLink = 'intent:\/\/share-cart?layout_id=assist_waiting_for_payment\u0026shared_cart_id=e732cd5c-3f03-44d2-9229-37cdef7f50b2\u0026tracking_id=bf136162-51d2-42dc-8222-e0a2d379c6ae#Intent;scheme=grofers;package=com.grofers.customerapp;S.browser_fallback_url=https:\/\/play.google.com\/store\/apps\/details?id=com.grofers.customerapp\u0026referrer=https%3A%2F%2Flink.blinkit.com%2Fbln%2Fufl1fwce\u0026short_id=ufl1fwce\u0026tracking_id=bf136162-51d2-42dc-8222-e0a2d379c6ae;end;';
+    const fallbackUrl = 'https:\/\/play.google.com\/store\/apps\/details?id=com.grofers.customerapp\u0026referrer=https%3A%2F%2Flink.blinkit.com%2Fbln%2Fufl1fwce\u0026short_id=ufl1fwce\u0026tracking_id=bf136162-51d2-42dc-8222-e0a2d379c6ae';
+    const isInAppBrowser = '' === 'true';
+
+    
+    
+    const isStoreFallback = fallbackUrl.startsWith('https://play.google.com/');
+    if (isStoreFallback) {
+      document.getElementById("fallback-button").textContent = "Go to Play Store";
+    }
+
+    
+    
+    
+    
+    const isChromeInstallLink = !isInAppBrowser && isStoreFallback;
+    const autoAppLink = isChromeInstallLink
+      ? appLink.replace(/package=[^;]*;/, '').replace(/S\.browser_fallback_url=[^;]*;/, '')
+      : appLink;
+
+    
+    
+    
+    if (isInAppBrowser || isChromeInstallLink) {
+      const appButton = document.getElementById("app-button");
+      
+      appButton.href = appLink;
+      appButton.style.display = "block";
+      document.getElementById("ui-container").style.display = "flex";
+    }
+
+    
+    
+    
+    
+    let shouldFallback = true;
+
+    document.addEventListener("visibilitychange", function() {
+      
+      if (document.hidden) {
+        shouldFallback = false
+      }
+    });
+
+    setTimeout(() => {
+      if (!shouldFallback) return;
+      
+      
+      document.getElementById("ui-container").style.display = "flex";
+
+      
+      
+      
+      if (isInAppBrowser) return;
+
+      
+      
+      
+      
+      setTimeout(() => {
+        if (!shouldFallback) return;
+        window.location.href = fallbackUrl;
+      }, isChromeInstallLink ? 3000 : 1000);
+    }, 2000);
+
+    
+    
+    window.location.href = autoAppLink;
+  </script>
+</body>
+</html>

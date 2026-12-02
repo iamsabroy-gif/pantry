@@ -1,0 +1,86 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/database.dart';
+import '../../data/pantry_repository.dart';
+import '../../domain/catalog.dart';
+import '../../services/auth_service.dart';
+import '../../services/import_service.dart';
+import '../../services/pdf_text_extractor.dart';
+import '../../services/reminder_service.dart';
+import 'auth/auth_controller.dart';
+
+/// Set at build time: --dart-define-from-file=env.json (see env.example.json).
+const authBaseUrl = String.fromEnvironment('AUTH_BASE_URL');
+
+/// Sign-in is off for now: the app opens straight to the pantry.
+/// Turn it back on with --dart-define=AUTH_ENABLED=true (or "AUTH_ENABLED": true in env.json).
+const authEnabled = bool.fromEnvironment('AUTH_ENABLED');
+
+final authServiceProvider = Provider<AuthService>((ref) {
+  return AuthService(baseUrl: authBaseUrl);
+});
+
+final authProvider = AsyncNotifierProvider<AuthController, AuthSession?>(
+  AuthController.new,
+);
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final repositoryProvider = Provider<PantryRepository>((ref) {
+  return PantryRepository(ref.watch(databaseProvider));
+});
+
+final catalogProvider = FutureProvider<PantryCatalog>((ref) {
+  return PantryCatalog.loadAsset();
+});
+
+final pdfTextExtractorProvider = Provider<PdfTextExtractor>((ref) {
+  return PdfrxTextExtractor();
+});
+
+final invoiceImporterProvider = FutureProvider<InvoiceImporter>((ref) async {
+  final repo = ref.watch(repositoryProvider);
+  final catalog = await ref.watch(catalogProvider.future);
+  final extractor = ref.watch(pdfTextExtractorProvider);
+  return InvoiceImporter(
+    repository: repo,
+    catalog: catalog,
+    pdfTextExtractor: extractor,
+  );
+});
+
+final reminderServiceProvider = Provider<ReminderService>((ref) {
+  return ReminderService(ref.watch(repositoryProvider));
+});
+
+final inventoryProvider = StreamProvider<List<ProductWithBatches>>((ref) {
+  return ref.watch(repositoryProvider).watchInventory();
+});
+
+final productDetailProvider =
+    StreamProvider.family<ProductWithBatches?, String>((ref, productId) {
+      return ref.watch(repositoryProvider).watchProduct(productId);
+    });
+
+final ordersProvider = StreamProvider<List<Order>>((ref) {
+  return ref.watch(repositoryProvider).watchOrders();
+});
+
+final orderItemsProvider = StreamProvider.family<List<OrderBatchItem>, String>((
+  ref,
+  orderId,
+) {
+  return ref.watch(repositoryProvider).watchOrderItems(orderId);
+});
+
+final reorderProvider = StreamProvider<List<ProductWithBatches>>((ref) {
+  return ref.watch(repositoryProvider).watchReorderItems();
+});
+
+final settingsProvider = StreamProvider<AppSetting>((ref) {
+  return ref.watch(repositoryProvider).watchSettings();
+});
