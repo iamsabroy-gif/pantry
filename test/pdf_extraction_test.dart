@@ -27,4 +27,26 @@ void main() {
     skip: pdf.existsSync() ? false : 'private invoice PDF not present',
     timeout: const Timeout(Duration(minutes: 3)),
   );
+
+  for (final (file, store, lines, units, totalPaise) in [
+    ('instamart_invoice_248464074982005', InvoiceStore.instamart, 1, 2, 15362),
+    ('zepto_invoice_9A25AKSPC62713', InvoiceStore.zepto, 34, 40, 423826),
+  ]) {
+    final storePdf = File('test/fixtures/private/$file.pdf');
+    test(
+      'pdfrx text of the real ${store.label} invoice parses fully',
+      () async {
+        final text = await PdfrxTextExtractor(useFlutterInit: false)
+            .extractText(await storePdf.readAsBytes());
+        final bundle = InvoiceParser.parse(text);
+        expect(bundle.store, store);
+        expect(bundle.selfCheckWarnings, isEmpty);
+        expect(bundle.allLines, hasLength(lines));
+        expect(bundle.totalUnits, units);
+        expect(bundle.totalAmountPaise, totalPaise);
+      },
+      skip: storePdf.existsSync() ? false : 'private invoice PDF not present',
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+  }
 }

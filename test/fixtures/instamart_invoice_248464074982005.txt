@@ -1,0 +1,79 @@
+TAX INVOICE
+Invoice To: REDACTED Seller Name: PJTJ TECHNOLOGIES PVT LTD
+GSTIN: Unregistered Seller GSTIN: 19AAJCP6431C1ZG
+Customer Address: REDACTED 
+REDACTED
+FSSAI: 12825019001257
+Order ID: 248464074982005 Address: Unit no.2 269/1 nsc bose road,Kolkata, west 
+bengal-700047
+Document: INV State: West Bengal
+Invoice No: 260915IMPJW32850 Place of Supply: West Bengal
+Date of Invoice: 15-09-2026 Category: B2C
+Sr
+No
+Description of Goods Quantity UQC
+HSN
+/SAC
+Code
+Taxable
+Value
+Discount
+(Excluding
+Taxes)
+Net
+Taxable
+Value
+CGST% CGST SGST% SGST Cess% Cess
+Additional
+Cess
+Total
+Amount
+(Rs.)
+1.
+Amul Gold
+Pasteurised Full
+Cream Milk
+2 NOS 04011000 72 0 72 0 0 0 0 0 0 0 72
+Invoice Value 72
+Handling Fee (Inclusive of GST) 12
+84
+ANNEXURE
+Seller Name: PJTJ TECHNOLOGIES PVT LTD
+Seller GSTIN: 19AAJCP6431C1ZG
+Handling fee
+Tax Rate Taxable Value CGST SGST Total
+0% 12 0 0 12
+Amount in words: Eighty Four Rupees Only
+Discounts mentioned in the invoice include GST rate reduction benefits, wherever applicable
+Disclaimer: Prices and MRPs may show slight variations owing to recent GST changes
+Taxes Rate
+CGST 9% 5.31
+SGST/UTGST 9% 5.31
+IGST 0% 0
+Total taxes 10.62
+Invoice Total 69.62
+TAX INVOICE
+Invoice From: Swiggy Instamart Private Limited Invoice To: Customer
+PAN: ABRCS3170L Legal Name: REDACTED
+Email ID: invoices@instamart.in Address: REDACTED 
+REDACTED 
+GSTIN: 19ABRCS3170L1ZM REDACTED
+Address: Sahred Desk No. OS-9,83,SP Mukherjee Road,5th 
+floor,Devi Market,Kolkata,700026
+Pincode: 700026 Category: B2C
+State Code: 19 Transaction Type: REG
+Document: INV Invoice Type: RG
+Invoice No: 260915SWIM156038 FSSAI No: 11226998000216
+Date of Invoice: 15-09-2026 Whether Reverse Charges 
+Applicable:
+No
+Place of Supply: West Bengal
+SrNo Description HSN Unit Of Measure Quantity Unit Price Amount(Rs.) Discount Net Assessable Value(Rs.)
+1. Small Cart Fees for Order 248464074982005 999799 OTH 1 20 20 0 20
+2. Delivery Fees for Order 248464074982005 996813 OTH 1 39 39 0 39
+Subtotal 59
+Invoice total in words Sixty Nine Rupees Sixty Two Paise Only
+Authorized Signature
+Digitally Signed by 
+Swiggy Instamart Private Limited 
+15-09-2026

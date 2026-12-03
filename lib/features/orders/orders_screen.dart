@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/database.dart';
+import '../../domain/invoice_parser.dart';
 import '../../domain/units.dart';
 import '../providers.dart';
 
@@ -24,7 +25,7 @@ class OrdersScreen extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.all(32),
                 child: Text(
-                  'No imported orders yet.\nShare a Blinkit cart into Pantry to get started.',
+                  'No imported orders yet.\nImport a Blinkit, Instamart or Zepto invoice to get started.',
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -40,9 +41,13 @@ class OrdersScreen extends ConsumerWidget {
               final unitsText = order.itemUnits != null
                   ? '${order.itemUnits} units'
                   : 'Manual';
-              final orderLabel = order.externalOrderId != null
-                  ? 'Order #${order.externalOrderId} • $unitsText'
-                  : unitsText;
+              final store = InvoiceStore.fromSource(order.source);
+              final orderLabel = [
+                ?store?.label,
+                if (order.externalOrderId != null)
+                  'Order #${order.externalOrderId}',
+                unitsText,
+              ].join(' • ');
               final totalText = order.totalAmountPaise != null
                   ? PantryUnits.formatPaise(order.totalAmountPaise!)
                   : '';
@@ -146,7 +151,12 @@ class OrderDetailScreen extends ConsumerWidget {
             ),
             subtitle: order.itemUnits != null
                 ? Text(
-                    '${order.externalOrderId != null ? 'Order #${order.externalOrderId} • ' : ''}${order.itemUnits} units',
+                    [
+                      ?InvoiceStore.fromSource(order.source)?.label,
+                      if (order.externalOrderId != null)
+                        'Order #${order.externalOrderId}',
+                      '${order.itemUnits} units',
+                    ].join(' • '),
                   )
                 : null,
           ),

@@ -125,4 +125,43 @@ void main() {
 
     await db.close();
   });
+
+  testWidgets('ReviewScreen shows the store for Zepto and Instamart invoices', (tester) async {
+    final catalog = PantryCatalog.fromJsonString(
+      File('assets/catalog.json').readAsStringSync(),
+    );
+    for (final (file, store, order, total) in [
+      ('zepto_invoice_9A25AKSPC62713', 'Zepto', 'Order #9A25AKSPC62713', '₹4238.26'),
+      ('instamart_invoice_248464074982005', 'Instamart', 'Order #248464074982005', '₹153.62'),
+    ]) {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            catalogProvider.overrideWith((_) async => catalog),
+            reminderServiceProvider.overrideWith(
+              (ref) => _FakeReminderService(ref.watch(repositoryProvider)),
+            ),
+          ],
+          child: MaterialApp(
+            home: ReviewScreen(
+              extractedText:
+                  File('test/fixtures/$file.txt').readAsStringSync(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(store), findsOneWidget);
+      expect(find.text(order), findsOneWidget);
+      expect(find.text(total), findsOneWidget);
+      expect(find.textContaining('Add the rest manually'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await db.close();
+    }
+  });
 }

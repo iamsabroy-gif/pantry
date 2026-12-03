@@ -98,7 +98,7 @@ class InvoiceImporter {
       return await prepareFromExtractedText(text, useIsolate: true);
     } on PdfExtractionException catch (e) {
       return ImportDraft(
-        source: 'blinkit_invoice',
+        source: InvoiceStore.blinkit.source,
         invoiceNumbers: const [],
         orderedAt: DateTime.now(),
         items: [],
@@ -118,7 +118,7 @@ class InvoiceImporter {
           : InvoiceParser.parse(text);
     } on InvoiceParseException catch (e) {
       return ImportDraft(
-        source: 'blinkit_invoice',
+        source: InvoiceStore.blinkit.source,
         invoiceNumbers: const [],
         orderedAt: DateTime.now(),
         items: [],
@@ -136,7 +136,7 @@ class InvoiceImporter {
 
     if (dupCheck.allAlreadyImported && dupCheck.existingOrder != null) {
       return ImportDraft(
-        source: 'blinkit_invoice',
+        source: bundle.store.source,
         externalOrderId: bundle.orderId,
         invoiceNumbers: allInvoiceNumbers,
         itemUnits: bundle.totalUnits,
@@ -169,7 +169,7 @@ class InvoiceImporter {
         .toList();
 
     return ImportDraft(
-      source: 'blinkit_invoice',
+      source: bundle.store.source,
       externalOrderId: bundle.orderId,
       invoiceNumbers: invoicesToImport.map((i) => i.invoiceNumber).toList(),
       itemUnits: units,

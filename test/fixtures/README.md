@@ -1,4 +1,4 @@
-# Test fixtures: Blinkit imports
+# Test fixtures: invoice imports (Blinkit, Instamart, Zepto)
 
 Captured 2026-12-01 from one real order (Blinkit order 4147929743, delivered 2026-11-26).
 
@@ -12,6 +12,9 @@ Captured 2026-12-01 from one real order (Blinkit order 4147929743, delivered 202
 | `private/blinkit_invoice_4147929743.pdf` | The original merged tax-invoice PDF (3 pages, 2 invoices) | InvoiceParser tests |
 | `private/blinkit_invoice_4147929743.layout.txt` | `pdftotext -layout` output of the PDF | Text-level parser tests |
 | `private/blinkit_invoice_4147929743.raw.txt` | `pdftotext` (no layout) output | Comparing extractor behaviour |
+| `instamart_invoice_248464074982005.txt` | pdfrx (on-phone) text of a Swiggy Instamart invoice (goods + fees invoice), buyer's name and address `REDACTED` | store_invoice_test, widget_test |
+| `zepto_invoice_9A25AKSPC62713.txt` | pdfrx text of a Zepto invoice (34 items, annexure, Zepto Pass invoice), buyer's name and address `REDACTED` | store_invoice_test, widget_test |
+| `private/instamart_invoice_248464074982005.pdf`, `private/zepto_invoice_9A25AKSPC62713.pdf` | The original PDFs | pdf_extraction_test (skips without them) |
 
 **`private/` contains the buyer's name and delivery address. It is git-ignored; do not commit or share it.**
 
@@ -27,3 +30,12 @@ Captured 2026-12-01 from one real order (Blinkit order 4147929743, delivered 202
 - Names carry a pack type suffix, `(Pack)`, `(Tetra Pak)`, `(Pouch)`, but never a size.
 - HSN codes are unreliable for categories (Orange Carrot 0805, Shimla Apple 0706).
 - Order total = sum of invoice totals: 830.57 + 94.43 = 925.00.
+
+## Instamart and Zepto findings
+- pdfrx and PDFium give the same text with CRLF line endings; each item's HSN and numbers stay on one line.
+- A wrapped name continues on the line(s) **after** the numbers: Zepto `4 Cauliflower 1 pc (Approx. 250g - … 48.0`
+  then `400g)`. Instamart puts the whole name on the lines between `1.` and the numbers line.
+- Instamart: the fee invoice's tax summary (`Invoice Total 69.62`) comes **before** its `TAX INVOICE` header
+  in the extracted text, so it is not inside that invoice's block.
+- Service lines (HSN starting `99`) are fees, not items: Instamart small-cart/delivery, Zepto Pass.
+- Totals: Instamart ₹84 (₹72 + ₹12 handling) + ₹69.62 fees = ₹153.62. Zepto ₹4,237.26 + ₹1.00 = ₹4,238.26.

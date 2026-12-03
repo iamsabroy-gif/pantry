@@ -156,7 +156,7 @@ class _PantryTabState extends ConsumerState<PantryTab> {
                 padding: const EdgeInsets.symmetric(vertical: 32),
                 child: Text(
                   active.isEmpty
-                      ? 'Your pantry is empty.\nImport a Blinkit invoice from '
+                      ? 'Your pantry is empty.\nImport an invoice (Blinkit, Instamart or Zepto) from '
                             'Today, or add an item.'
                       : 'No matching items.',
                   textAlign: TextAlign.center,

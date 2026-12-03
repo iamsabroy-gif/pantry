@@ -27,7 +27,8 @@ you what to use soon and what to re-order.
 ### Out of scope (v1)
 - Importing the shared cart link or message. It gives names only (see §2.3); dropped in favour of the invoice.
 - Receiving the PDF through the Android share sheet (v2; the picker covers Downloads, Drive and email attachments saved to Files).
-- Scanned or image-only PDFs, password-protected PDFs, and invoices from other apps.
+- Scanned or image-only PDFs, password-protected PDFs, and invoices from apps other than Blinkit,
+  Swiggy Instamart and Zepto (those two were added on 2026-12-03, see §2.4).
 - Placing orders or making payments on Blinkit.
 - Barcode scanning, multiple devices and sync.
 - iOS (the code stays portable, but the picker and notifications are only tested on Android).
@@ -107,6 +108,31 @@ endpoint for the cart. The saved page `test/fixtures/blinkit_cart_16.html` is no
 >    `test/fixtures/blinkit_invoice_4147929743.txt`. Parser tests use this text file, so they are pure Dart and
 >    contain no personal data. The PDF stays in `test/fixtures/private/` (git-ignored).
 > 3. Collect 1–2 more invoices if possible: one with a single seller, and one with a weighed item or a discount.
+
+### 2.4 Instamart and Zepto invoices (added 2026-12-03)
+
+`InvoiceParser.parse` detects the store from the text and hands it to
+`InstamartInvoiceParser` or `ZeptoInvoiceParser` (`lib/domain/store_invoice_parsers.dart`); everything after
+parsing (review, duplicate check, save) is shared. The order's `source` is `instamart_invoice` / `zepto_invoice`.
+Checked on one real invoice each (fixtures in `test/fixtures/`, see its README).
+
+| | Instamart (order 248464074982005) | Zepto (order 9A25AKSPC62713) |
+|---|---|---|
+| Detected by | `Date of Invoice` + `Description of Goods` (or "instamart") | `Order No :` + `Item & Description` (or "zepto") |
+| Invoices in the PDF | goods (seller, e.g. PJTJ Technologies) + Swiggy fees (small cart, delivery) | goods (e.g. Commodum Groceries) + annexure + services (Zepto Pass) |
+| Row | `Sr. Description Qty UQC HSN Taxable Discount Net CGST% CGST SGST% SGST Cess% Cess AddCess Total` | `Sr Description HSN Qty Rate Disc% Taxable CGST% SGST% CGST SGST Cess CessAmt Total` |
+| Amounts | whole rupees ("72") | one or two decimals ("58.0", "51.79") |
+| UPC | none (products match by name) | none |
+| Self-check | item rows vs `Invoice Value` | item rows vs `Item Total` |
+| Order total | goods `Invoice Value` + handling fee + fee invoice `Invoice Total` | each invoice's `Invoice Value` |
+
+- In PDFium's text the HSN and numbers of a row are on one line, but a long name wraps and its tail comes on
+  the line(s) after the numbers. Rows are anchored on their numbers and the lines between two rows are split
+  at the next serial number.
+- Lines with a service code (HSN/SAC starting `99`: delivery, small-cart fee, Zepto Pass) are paid but are not
+  items. They count in the order total, as Blinkit's delivery charges do.
+- Zepto names carry a size ("Organic Tomato 500 g", "Pomegranate 2 pcs"), which the review screen uses as the
+  pack size. A trailing weight range "(Approx. 350g - 450g)" is dropped from the name.
 
 ## 3. Architecture
 

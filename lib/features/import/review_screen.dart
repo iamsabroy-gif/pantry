@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../domain/invoice_parser.dart';
 import '../../domain/units.dart';
 import '../../services/import_service.dart';
 import '../orders/orders_screen.dart';
@@ -261,6 +262,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                             ],
                           ),
                         _OrderHeader(
+                          store: draft.parseErrorMessage == null
+                              ? InvoiceStore.fromSource(draft.source)
+                              : null,
                           externalOrderId: draft.externalOrderId,
                           orderedAt: _orderedAt,
                           itemUnits: draft.itemUnits,
@@ -381,6 +385,7 @@ class _ItemControllers {
 
 class _OrderHeader extends StatelessWidget {
   const _OrderHeader({
+    required this.store,
     required this.externalOrderId,
     required this.orderedAt,
     required this.itemUnits,
@@ -388,6 +393,7 @@ class _OrderHeader extends StatelessWidget {
     required this.onTapDate,
   });
 
+  final InvoiceStore? store;
   final String? externalOrderId;
   final DateTime orderedAt;
   final int? itemUnits;
@@ -403,6 +409,11 @@ class _OrderHeader extends StatelessWidget {
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          if (store != null)
+            Chip(
+              avatar: const Icon(Icons.storefront_outlined, size: 16),
+              label: Text(store!.label),
+            ),
           if (externalOrderId != null)
             Chip(label: Text('Order #$externalOrderId')),
           ActionChip(

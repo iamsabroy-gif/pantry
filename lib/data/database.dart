@@ -5,7 +5,7 @@ part 'database.g.dart';
 
 class Orders extends Table {
   TextColumn get id => text()();
-  TextColumn get source => text()(); // 'blinkit_invoice' or 'manual'
+  TextColumn get source => text()(); // InvoiceStore.source ('blinkit_invoice', 'instamart_invoice', 'zepto_invoice') or 'manual'
   TextColumn get externalOrderId => text().nullable().unique()();
   TextColumn get invoiceNumbers => text().withDefault(const Constant(''))();
   IntColumn get itemUnits => integer().nullable()();

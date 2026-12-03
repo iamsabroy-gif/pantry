@@ -1,3 +1,27 @@
+import 'store_invoice_parsers.dart';
+import 'units.dart';
+
+/// The grocery app an invoice comes from.
+enum InvoiceStore {
+  blinkit('Blinkit', 'blinkit_invoice'),
+  instamart('Instamart', 'instamart_invoice'),
+  zepto('Zepto', 'zepto_invoice');
+
+  const InvoiceStore(this.label, this.source);
+
+  final String label;
+
+  /// Stored in `orders.source`.
+  final String source;
+
+  static InvoiceStore? fromSource(String source) {
+    for (final store in values) {
+      if (store.source == source) return store;
+    }
+    return null;
+  }
+}
+
 class InvoiceParseException implements Exception {
   const InvoiceParseException(this.message);
 
@@ -20,7 +44,9 @@ class ParsedInvoiceLine {
   });
 
   final int srNo;
-  final String upc;
+
+  /// Blinkit only; Instamart and Zepto invoices carry no barcode.
+  final String? upc;
   final String name;
   final String hsn;
   final int mrpPaise;
@@ -37,6 +63,8 @@ class ParsedInvoice {
     required this.lines,
     this.summaryUnits,
     this.summaryTotalPaise,
+    this.expectedItemsPaise,
+    this.readItemsPaise,
   });
 
   final String invoiceNumber;
@@ -45,6 +73,14 @@ class ParsedInvoice {
   final List<ParsedInvoiceLine> lines;
   final int? summaryUnits;
   final int? summaryTotalPaise;
+
+  /// The invoice's own items total ("Invoice Value", "Item Total"), for
+  /// invoices that print no unit count (Instamart, Zepto).
+  final int? expectedItemsPaise;
+
+  /// Sum of the item rows read, fees included, to compare with
+  /// [expectedItemsPaise].
+  final int? readItemsPaise;
 
   int get parsedPacksSum => lines.fold(0, (sum, l) => sum + l.packs);
 
@@ -57,18 +93,26 @@ class ParsedInvoice {
     if (summaryUnits != null && parsedPacksSum != summaryUnits) {
       return 'Invoice $invoiceNumber: read $parsedPacksSum of $summaryUnits units. Add the rest manually.';
     }
+    if (expectedItemsPaise != null &&
+        (readItemsPaise ?? 0) != expectedItemsPaise) {
+      return 'Invoice $invoiceNumber: read items worth '
+          '${PantryUnits.formatPaise(readItemsPaise ?? 0)} of '
+          '${PantryUnits.formatPaise(expectedItemsPaise!)}. Add the rest manually.';
+    }
     return null;
   }
 }
 
 class ParsedInvoiceBundle {
   const ParsedInvoiceBundle({
+    this.store = InvoiceStore.blinkit,
     required this.orderId,
     required this.invoiceDate,
     required this.invoices,
     this.hasMixedOrderIds = false,
   });
 
+  final InvoiceStore store;
   final String orderId;
   final DateTime invoiceDate;
   final List<ParsedInvoice> invoices;
@@ -87,9 +131,13 @@ class ParsedInvoiceBundle {
       invoices.map((inv) => inv.selfCheckWarning).whereType<String>().toList();
 }
 
-/// Pure-Dart parser for Blinkit tax invoice PDF text.
+/// Pure-Dart parser for tax invoice PDF text from Blinkit, Swiggy Instamart
+/// and Zepto.
 class InvoiceParser {
   InvoiceParser._();
+
+  static const notSupportedMessage =
+      'Not a Blinkit, Instamart or Zepto invoice';
 
   static final RegExp _invoiceNumberRegex = RegExp(
     r'Invoice Number:\s*(\S+)',
@@ -120,7 +168,22 @@ class InvoiceParser {
     caseSensitive: false,
   );
 
+  /// Works out which store [rawText] comes from and parses it.
   static ParsedInvoiceBundle parse(String rawText) {
+    try {
+      if (InstamartInvoiceParser.looksLike(rawText)) {
+        return InstamartInvoiceParser.parse(rawText);
+      }
+      if (ZeptoInvoiceParser.looksLike(rawText)) {
+        return ZeptoInvoiceParser.parse(rawText);
+      }
+      return _parseBlinkit(rawText);
+    } on InvoiceParseException {
+      throw const InvoiceParseException(notSupportedMessage);
+    }
+  }
+
+  static ParsedInvoiceBundle _parseBlinkit(String rawText) {
     final collapsed = rawText
         // PDFium (pdfrx, used on the phone) marks a hyphen at a line wrap as
         // U+0002, e.g. "(HSN\u000207091000)"; pdftotext restores the "-".

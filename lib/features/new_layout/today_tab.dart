@@ -234,7 +234,7 @@ class _AllGoodCard extends StatelessWidget {
         title: const Text('All caught up'),
         subtitle: Text(
           inStock == 0
-              ? 'Import a Blinkit invoice to fill your pantry.'
+              ? 'Import a Blinkit, Instamart or Zepto invoice to fill your pantry.'
               : '$inStock ${inStock == 1 ? 'item' : 'items'} in your pantry, '
                     'none expiring soon.',
         ),

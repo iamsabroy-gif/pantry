@@ -154,7 +154,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       : 'Your pantry is empty',
                   emptyMessage: _query.isNotEmpty
                       ? 'Try a different search term.'
-                      : 'In Blinkit: Orders → select order → Download invoice, then tap Import.',
+                      : 'Download the order invoice PDF in Blinkit, Instamart or Zepto (Orders → the order → Invoice), then tap Import.',
                   isFinishedTab: false,
                   onImportPressed:
                       _query.isEmpty ? () => _pickInvoicePdf(context) : null,
@@ -722,7 +722,8 @@ class _ManualAddSheetState extends ConsumerState<_ManualAddSheet> {
   }
 }
 
-/// Lets the user pick a Blinkit invoice PDF and opens the review screen.
+/// Lets the user pick a Blinkit, Instamart or Zepto invoice PDF and opens the
+/// review screen.
 Future<void> pickInvoicePdf(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
