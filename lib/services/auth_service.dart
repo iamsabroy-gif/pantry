@@ -65,6 +65,10 @@ class AuthService {
     return AuthSession(email: email, expiresAt: expiry);
   }
 
+  /// The stored sign-in token, for calls that need the signed-in user.
+  Future<String?> token() async =>
+      (await currentSession()) == null ? null : _storage.read(key: _tokenKey);
+
   Future<void> signOut() async {
     await _storage.delete(key: _tokenKey);
     await _storage.delete(key: _emailKey);

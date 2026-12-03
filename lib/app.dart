@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/auth/sign_in_screen.dart';
+import 'features/family/family_controller.dart';
 import 'features/import/review_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/providers.dart';
@@ -54,6 +55,7 @@ class _PantryAppState extends ConsumerState<PantryApp>
       ref.read(todayProvider.notifier).refresh();
       // The user may have changed notification access in Android settings.
       ref.invalidate(notificationsAllowedProvider);
+      ref.read(familyProvider.notifier).syncNow(quiet: true); // family sharing
     }
   }
 
@@ -116,6 +118,8 @@ class _PantryAppState extends ConsumerState<PantryApp>
 
   @override
   Widget build(BuildContext context) {
+    // Keeps family sharing alive, so it syncs in the background while open.
+    ref.listen(familyProvider, (_, _) {});
     return MaterialApp(
       title: 'Pantry',
       navigatorKey: _navigatorKey,

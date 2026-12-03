@@ -22,6 +22,8 @@ The first successful sign-in creates the user record.
 ### Out of scope
 - Passwords, social login, SMS.
 - Syncing the pantry to the cloud. **The inventory stays local**; login only gates opening the app.
+  (Since 2026-12-03, signing in also enables family sharing, which passes changes between phones:
+  see [family_sharing.md](family_sharing.md).)
 - Several users on one phone (one local DB; a different account on the same phone sees the same data).
 
 ## 2. Why there is a server function
@@ -156,13 +158,16 @@ server/
     otp-request.mjs          # POST /api/otp/request
     otp-verify.mjs           # POST /api/otp/verify
     health.mjs               # GET  /api/health
+    family.mjs               # POST /api/family/<action>: family sharing (family_sharing.md)
     keep-alive.mjs           # scheduled @daily: pings MongoDB
     _lib/otp.mjs             # generate, hmac, compare, limits, token (pure)
     _lib/service.mjs         # the §3/§6 rules against a small store interface
     _lib/db.mjs              # MongoDB store, cached client, indexes
     _lib/mail.mjs            # Gmail SMTP (MAIL_TRANSPORT=json logs instead of sending)
-    _lib/http.mjs            # JSON responses, env check, error wrapper
+    _lib/family.mjs          # family sharing rules against a small store interface
+    _lib/http.mjs            # JSON responses, env check, bearer token, error wrapper
   test/otp.test.mjs          # node:test, in-memory store: `npm test`
+  test/family.test.mjs       # family sharing rules, in-memory store
 ```
 Env vars: `MONGODB_URI`, `MONGODB_DB` (default `pantry`), `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `OTP_PEPPER`, `JWT_SECRET`.
 A missing one returns `500 server_misconfigured`. Wrong codes: the 5th wrong try deletes the code (5 tries in total).

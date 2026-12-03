@@ -10,7 +10,10 @@ import '../providers.dart';
 /// Two steps on one screen (email, then code), so a successful sign-in
 /// never leaves a stray route on top of the home screen.
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key});
+  const SignInScreen({super.key, this.popOnSuccess = false});
+
+  /// Opened from a screen (e.g. Family sharing): close after signing in.
+  final bool popOnSuccess;
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
@@ -79,6 +82,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     try {
       // On success the app root swaps this screen for the home screen.
       await ref.read(authProvider.notifier).verify(_sentTo!, code);
+      if (widget.popOnSuccess && mounted) Navigator.of(context).pop();
     } on AuthFailure catch (e) {
       if (!mounted) return;
       _codeController.clear();
@@ -102,6 +106,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
+      appBar: widget.popOnSuccess ? AppBar() : null,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

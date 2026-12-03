@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_version.dart';
+import '../family/family_controller.dart';
+import '../family/family_screen.dart';
 import '../providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -23,8 +25,24 @@ class SettingsScreen extends ConsumerWidget {
             minute: settings.reminderMinute,
           );
 
+          final family = ref.watch(familyProvider).value?.family;
           return ListView(
             children: [
+              ListTile(
+                leading: const Icon(Icons.family_restroom_outlined),
+                title: const Text('Family sharing'),
+                subtitle: Text(
+                  family == null
+                      ? 'Share your pantry with family'
+                      : 'Sharing with ${family.members.length - 1} '
+                            '${family.members.length == 2 ? 'person' : 'people'}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const FamilyScreen()),
+                ),
+              ),
+              const Divider(),
               SwitchListTile(
                 title: const Text('Daily use-soon reminders'),
                 subtitle: const Text(

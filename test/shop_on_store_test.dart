@@ -396,6 +396,11 @@ void main() {
           reminder_hour INTEGER NOT NULL DEFAULT 9,
           reminder_minute INTEGER NOT NULL DEFAULT 0);
         INSERT INTO app_settings (id, reminder_hour) VALUES (1, 7);
+        -- The other v3 tables (only their ids matter here).
+        CREATE TABLE orders (id TEXT PRIMARY KEY);
+        CREATE TABLE products (id TEXT PRIMARY KEY);
+        CREATE TABLE stock_batches (id TEXT PRIMARY KEY, remaining REAL);
+        CREATE TABLE consumption_events (id TEXT PRIMARY KEY);
       ''');
         raw.execute('PRAGMA user_version = 3;');
       },

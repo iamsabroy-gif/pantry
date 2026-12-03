@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../sync/sync_schema.dart';
+
 part 'database.g.dart';
 
 class Orders extends Table {
@@ -107,11 +109,14 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) => m.createAll(),
+        onCreate: (m) async {
+          await m.createAll();
+          await _installSync();
+        },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             await m.deleteTable('stock_batches');
@@ -141,8 +146,17 @@ class AppDatabase extends _$AppDatabase {
           if (from < 5) {
             await m.addColumn(appSettings, appSettings.newLayout);
           }
+          if (from < 6) {
+            await _installSync(); // family sharing
+          }
         },
       );
+
+  Future<void> _installSync() async {
+    for (final sql in syncSchemaStatements()) {
+      await customStatement(sql);
+    }
+  }
 
   static QueryExecutor _openConnection() {
     return driftDatabase(name: 'pantry_db');

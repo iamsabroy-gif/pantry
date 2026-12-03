@@ -83,6 +83,9 @@
         <package android:name="com.grofers.customerapp"/>
         <package android:name="com.bigbasket.mobileapp"/>
         <package android:name="com.bigbasket.bbinstant"/>
+        <!-- Family invites (lib/features/family) -->
+        <package android:name="com.whatsapp"/>
+        <package android:name="com.whatsapp.w4b"/>
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <category android:name="android.intent.category.BROWSABLE"/>

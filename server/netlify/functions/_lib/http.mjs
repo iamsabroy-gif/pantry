@@ -18,8 +18,8 @@ export async function readJson(req) {
   }
 }
 
-export function checkEnv() {
-  const missing = REQUIRED_ENV.filter((k) => !process.env[k]);
+export function checkEnv(required = REQUIRED_ENV) {
+  const missing = required.filter((k) => !process.env[k]);
   if (missing.length) {
     console.error(`Missing env vars: ${missing.join(', ')}`);
     return json(500, { error: 'server_misconfigured' });
@@ -34,4 +34,11 @@ export async function run(handler) {
     console.error(`Unhandled error: ${err?.message}`);
     return json(500, { error: 'server_error' });
   }
+}
+
+/** The bearer token from the Authorization header, or null. */
+export function bearerToken(req) {
+  const header = req.headers.get('authorization') ?? '';
+  const match = /^Bearer\s+(\S+)$/i.exec(header);
+  return match ? match[1] : null;
 }

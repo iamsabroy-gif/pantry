@@ -78,11 +78,30 @@ export function checkEmailLimits(existing, now) {
   return { ok: true, sentCount: existing.sentCount + 1, windowStart: existing.windowStart };
 }
 
-/** Minimal HS256 JWT. The server only issues tokens in v1; nothing verifies them yet. */
+/** Minimal HS256 JWT, checked by verifyToken for the family endpoints. */
 export function signToken({ sub, email }, secret, now) {
   const iat = Math.floor(now.getTime() / 1000);
   const enc = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
   const body = `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc({ sub, email, iat, exp: iat + TOKEN_TTL_SECONDS })}`;
   const sig = createHmac('sha256', secret).update(body).digest('base64url');
   return `${body}.${sig}`;
+}
+
+/** The token's { sub, email } if its signature and expiry are good, else null. */
+export function verifyToken(token, secret, now) {
+  if (typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const expected = createHmac('sha256', secret).update(`${parts[0]}.${parts[1]}`).digest();
+  const given = Buffer.from(parts[2], 'base64url');
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  let payload;
+  try {
+    payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
+  } catch {
+    return null;
+  }
+  if (typeof payload?.sub !== 'string' || typeof payload?.email !== 'string') return null;
+  if (typeof payload.exp !== 'number' || payload.exp * 1000 <= now.getTime()) return null;
+  return { sub: payload.sub, email: payload.email };
 }

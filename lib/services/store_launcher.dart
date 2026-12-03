@@ -123,10 +123,18 @@ class StoreLauncher {
     }
   }
 
-  Future<StoreOpenResult> _open(GroceryStore store, String url) async {
+  /// Opens [url] in the first of [packages] that can (e.g. WhatsApp), else
+  /// that app's home screen, else the browser.
+  Future<StoreOpenResult> openInApp(List<String> packages, String url) =>
+      _openUrl(packages, url);
+
+  Future<StoreOpenResult> _open(GroceryStore store, String url) =>
+      _openUrl(store.packages, url);
+
+  Future<StoreOpenResult> _openUrl(List<String> packages, String url) async {
     try {
       final r = await _channel.invokeMethod<String>('open', {
-        'packages': store.packages,
+        'packages': packages,
         'url': url,
       });
       return StoreOpenResult.values.asNameMap()[r] ?? StoreOpenResult.none;
