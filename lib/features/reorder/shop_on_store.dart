@@ -219,3 +219,44 @@ class ShopItemButton extends ConsumerWidget {
     );
   }
 }
+
+/// The list photo for a store that searches by photo (BigBasket). Its app
+/// doesn't take shared images, so the photos are saved to the gallery and
+/// the app is opened for its own photo search. Returns false if they
+/// couldn't be saved (the caller shares them instead).
+Future<bool> photoToStore(
+  BuildContext context,
+  WidgetRef ref,
+  List<String> pngPaths,
+) async {
+  final store = ref.read(selectedStoreProvider);
+  final launcher = ref.read(storeLauncherProvider);
+  final saved = await launcher.saveImages(pngPaths);
+  if (saved == 0) return false;
+  if (!context.mounted) return true;
+  final photos = saved == 1 ? 'The list photo is' : '$saved list photos are';
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      icon: const Icon(Icons.photo_library_outlined),
+      title: const Text('Saved to your gallery'),
+      content: Text(
+        '$photos in Pictures › Pantry.\n\n'
+        'In ${store.label}, tap the camera icon in search, choose Gallery, '
+        'and pick the photo.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Close'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text('Open ${store.label}'),
+        ),
+      ],
+    ),
+  );
+  if (go == true) await launcher.openHome(store);
+  return true;
+}

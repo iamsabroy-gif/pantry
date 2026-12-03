@@ -124,6 +124,21 @@ class StoreLauncher {
     }
   }
 
+  /// Saves the PNGs at [paths] to the phone's gallery (Pictures/Pantry), so a
+  /// store's in-app photo search can pick them. Returns how many were saved;
+  /// 0 if not possible (Android 9 and older, or not Android).
+  Future<int> saveImages(List<String> paths) async {
+    try {
+      return await _channel.invokeMethod<int>('saveImages', {'paths': paths}) ??
+          0;
+    } on PlatformException catch (e) {
+      debugPrint('StoreLauncher: $e');
+      return 0;
+    } on MissingPluginException {
+      return 0;
+    }
+  }
+
   /// Opens [url] in the first of [packages] that can (e.g. WhatsApp), else
   /// that app's home screen, else the browser.
   Future<StoreOpenResult> openInApp(List<String> packages, String url) =>

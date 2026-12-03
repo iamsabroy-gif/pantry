@@ -2,9 +2,11 @@ package com.example.testapp
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -48,6 +50,14 @@ class MainActivity : FlutterActivity() {
                         ),
                     )
                 }
+                return@setMethodCallHandler
+            }
+            if (call.method == "saveImages") {
+                val paths = call.argument<List<String>>("paths").orEmpty()
+                Thread {
+                    val saved = saveImagesToGallery(paths)
+                    runOnUiThread { result.success(saved) }
+                }.start()
                 return@setMethodCallHandler
             }
             if (call.method != "open") {
@@ -163,6 +173,42 @@ class MainActivity : FlutterActivity() {
         val chooser = Intent.createChooser(sendIntent(), chooserTitle)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return if (tryStart(chooser)) "chooser" else "none"
+    }
+
+    // feature: shop-on-store
+    /**
+     * Copies the PNGs at [paths] into Pictures/Pantry through MediaStore (no
+     * storage permission needed on Android 10+). Returns how many were saved;
+     * 0 on Android 9 and older.
+     */
+    private fun saveImagesToGallery(paths: List<String>): Int {
+        if (Build.VERSION.SDK_INT < 29) return 0
+        val stamp = System.currentTimeMillis()
+        var saved = 0
+        paths.forEachIndexed { i, path ->
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, "pantry_list_${stamp}_${i + 1}.png")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Pantry")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val uri = contentResolver.insert(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values,
+            ) ?: return@forEachIndexed
+            try {
+                contentResolver.openOutputStream(uri).use { out ->
+                    requireNotNull(out)
+                    File(path).inputStream().use { it.copyTo(out) }
+                }
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                contentResolver.update(uri, values, null, null)
+                saved++
+            } catch (e: Exception) {
+                contentResolver.delete(uri, null, null)
+            }
+        }
+        return saved
     }
 
     private fun tryStart(intent: Intent): Boolean = try {

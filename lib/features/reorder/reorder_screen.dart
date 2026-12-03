@@ -213,6 +213,13 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
           await file.writeAsBytes(pngBytes);
           files.add(XFile(file.path, mimeType: 'image/png'));
         }
+        // feature: shop-on-store. BigBasket picks the photo from the gallery.
+        if (ref.read(shopOnStoreEnabledProvider) &&
+            ref.read(selectedStoreProvider).usesListPhoto &&
+            mounted &&
+            await photoToStore(context, ref, [for (final f in files) f.path])) {
+          break;
+        }
         await SharePlus.instance.share(
           ShareParams(files: files, subject: 'Pantry re-order list'),
         );
