@@ -36,8 +36,8 @@ class _PantryAppState extends ConsumerState<PantryApp>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       SharedPdfReceiver.listen(
         onPdf: _openSharedPdf,
-        onError: () => _messengerKey.currentState?.showSnackBar(
-          const SnackBar(content: Text("Couldn't read the shared PDF.")),
+        onError: (message) => _messengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text(message)),
         ),
       );
     });

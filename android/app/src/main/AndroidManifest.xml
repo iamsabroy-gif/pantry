@@ -29,17 +29,25 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Share a Blinkit invoice PDF to Pantry -->
+            <!-- Share an invoice PDF to Pantry. Many apps (mail, chat, some
+                 file managers) label PDFs as octet-stream, and several files
+                 shared at once arrive as SEND_MULTIPLE; Pantry checks the
+                 file really is a PDF (MainActivity.readPdf). -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="application/pdf"/>
+                <data android:mimeType="application/x-pdf"/>
+                <data android:mimeType="application/octet-stream"/>
             </intent-filter>
             <!-- "Open with Pantry" when tapping a PDF in Downloads/Files -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="application/pdf"/>
+                <data android:mimeType="application/x-pdf"/>
+                <data android:mimeType="application/octet-stream"/>
             </intent-filter>
         </activity>
 

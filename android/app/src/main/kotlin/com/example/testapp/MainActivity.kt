@@ -84,10 +84,12 @@ class MainActivity : FlutterActivity() {
                         null
                     }
                     runOnUiThread {
-                        if (bytes == null) {
-                            result.error("read_failed", "Couldn't read the shared PDF.", null)
-                        } else {
-                            result.success(bytes)
+                        when {
+                            bytes == null ->
+                                result.error("read_failed", "Couldn't read the shared PDF.", null)
+                            !isPdf(bytes) ->
+                                result.error("not_pdf", "The shared file isn't a PDF.", null)
+                            else -> result.success(bytes)
                         }
                     }
                 }.start()
@@ -172,16 +174,35 @@ class MainActivity : FlutterActivity() {
         false
     }
 
+    /** The shared file; for several files at once, the first one. */
     private fun pdfUriFrom(intent: Intent?): Uri? = when (intent?.action) {
         Intent.ACTION_SEND ->
-            if (Build.VERSION.SDK_INT >= 33) {
+            (if (Build.VERSION.SDK_INT >= 33) {
                 intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
             } else {
                 @Suppress("DEPRECATION")
                 intent.getParcelableExtra(Intent.EXTRA_STREAM)
-            }
+            }) ?: firstClipUri(intent)
+        Intent.ACTION_SEND_MULTIPLE ->
+            (if (Build.VERSION.SDK_INT >= 33) {
+                intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+            })?.firstOrNull() ?: firstClipUri(intent)
         Intent.ACTION_VIEW -> intent.data
         else -> null
+    }
+
+    private fun firstClipUri(intent: Intent): Uri? {
+        val clip = intent.clipData ?: return null
+        return if (clip.itemCount > 0) clip.getItemAt(0).uri else null
+    }
+
+    /** PDFs start with "%PDF-" (allowing a little junk before it). */
+    private fun isPdf(bytes: ByteArray): Boolean {
+        val head = String(bytes, 0, minOf(bytes.size, 1024), Charsets.ISO_8859_1)
+        return head.contains("%PDF-")
     }
 
     /** Reads the file behind a content:// URI, refusing anything over 25 MB. */
