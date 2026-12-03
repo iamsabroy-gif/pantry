@@ -1,4 +1,3 @@
-// feature: new-layout
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,7 +5,7 @@ import '../../data/pantry_repository.dart';
 import '../../domain/monthly_stats.dart';
 import '../../domain/reorder_exporter.dart';
 import '../../domain/units.dart';
-import '../inventory/inventory_screen.dart' show pickInvoicePdf;
+import '../inventory/stock_sheets.dart' show pickInvoicePdf;
 import '../inventory/item_detail_screen.dart';
 import '../providers.dart';
 import '../reorder/reorder_list_state.dart';

@@ -322,12 +322,14 @@ The invoice's HSN code is **not** used for the category: in the checked invoice,
 
 ## 7. Screens
 
-1. **Inventory (home)**: tabs for Use soon / All / Finished. Grouped by category, with each
-   row showing name, remaining amount with unit ("750 g left"), "expires in N days" and a status colour.
-   Swipe right = used up, swipe left = wasted.
-   Tap "Use some" for a quick sheet (¼, ½, custom amount) to lower `remaining`.
-   App bar: **Import invoice** (opens the PDF picker). FAB: add an item manually.
-   The empty state explains how to download the invoice in Blinkit and has an Import invoice button.
+The app has three tabs: **Today · Pantry · Shop**. Orders, Stats and Settings open from them as pages
+(Settings from the gear on Today, Stats from Today, Orders from Pantry). The older five-tab layout
+(Inventory · Re-order · Orders · Stats · Settings) and its Settings switch were removed on 2026-12-03.
+
+1. **Today (home)**: what needs using soon, with Used / Wasted and Undo; what is running out, with a link to Shop;
+   Import invoice and add-item actions.
+   **Pantry**: everything in stock, with search, a category filter and sort; per-item menu for "Use some" (¼, ½,
+   custom amount), used up, wasted and edit. Opens Orders.
 2. **Import review** (opened after picking a PDF):
    - An "Already imported" banner when the duplicate check (§5) hits.
    - Order header: Order Id, invoice date, units (16) and total (₹925.00).
@@ -337,8 +339,9 @@ The invoice's HSN code is **not** used for the category: in the checked invoice,
    - A self-check banner when an invoice's units don't add up (§5), with **+ Add item**.
    - A Save button. Save creates one order and one batch per line.
 3. **Item detail**: batches with dates and prices, plus edits to expiry, qty, pack size, shelf life and the staple flag.
-4. **Re-order list**: staples with no active batch, plus items finished in the last 14 days.
-   Add or remove items and edit packs. Tick items off as they go into the Blinkit cart. Export: see §7.1.
+4. **Shop** (the re-order list): staples with no active batch, plus items finished in the last 14 days.
+   Add or remove items and edit packs. Tick items off as they go into the cart. Bottom bar: "Find all on
+   <store>", then Copy / Photo / Text exports (§7.1).
 5. **Orders**: past imports with date, units and total. Opening one shows its lines and prices. An order can be deleted
    (which deletes its batches).
 6. **Settings**: reminder time (default 9:00), a notifications on/off switch, the signed-in email and Sign out.
@@ -363,7 +366,7 @@ default export below.
 - No prices, brands-only shortcuts, emoji or bullets: OCR and search both work best on plain lines.
 - Header line `Pantry re-order, <date>`; only unticked items.
 
-**Formats** (one Export button with three options, through the Android share sheet):
+**Formats** (Copy / Photo / Text at the bottom of the Shop tab, through the Android share sheet):
 1. **Photo (`.png`)**: the list drawn as black text on white, large font (≥ 28 px), one item per line, generous line
    spacing, no background or decoration, so a list-scan feature reads it reliably. Rendered from a `RepaintBoundary`
    with `toImage()` (Flutter, no package). Long lists are split into several images of up to 15 lines each.
@@ -371,8 +374,8 @@ default export below.
 2. **Text file (`.txt`)**: the same lines, UTF-8, saved through the share sheet (Files, Drive, WhatsApp).
 3. **Copy text**: the same lines on the clipboard, for pasting into a list feature or a chat.
 
-**Until Blinkit accepts a list**, the re-order screen is the working path: tap an item to copy its name, paste it
-into Blinkit search, add it to the cart, come back and tick it off. Ticked items stay ticked until the list is
+**Until Blinkit accepts a list**, the Shop tab is the working path: tap an item's store button to search it in
+the store (the name is also copied), add it to the cart, come back and tick it off. Ticked items stay ticked until the list is
 exported again or the next invoice import restocks them.
 
 **Shop on Blinkit or BigBasket (added 2026-12-03).** The Re-order/Shop list has a "Shop on Blinkit | BigBasket"

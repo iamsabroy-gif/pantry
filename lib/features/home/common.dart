@@ -1,21 +1,11 @@
-// Feature: new layout (Today · Pantry · Shop).
-//
-// Turned on/off in Settings ("New layout"); off keeps the classic 5 tabs.
-// To remove the feature entirely, delete lib/features/new_layout/ and the
-// lines tagged `feature: new-layout` (search the repo for that tag).
+// Shared helpers for the home tabs (Today · Pantry · Shop).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/pantry_repository.dart';
 import '../../domain/status_rules.dart';
-import '../providers.dart';
 import '../undo_snackbar.dart';
-
-/// Whether the new layout is switched on (Settings).
-final newLayoutEnabledProvider = Provider<bool>((ref) {
-  return ref.watch(settingsProvider).value?.newLayout ?? false;
-});
 
 Color expiryColor(BuildContext context, ExpiryStatus? status) {
   switch (status) {

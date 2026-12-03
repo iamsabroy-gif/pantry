@@ -5,15 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/auth/sign_in_screen.dart';
 import 'features/import/review_screen.dart';
-import 'features/inventory/inventory_screen.dart';
-import 'features/new_layout/common.dart'; // feature: new-layout
-import 'features/new_layout/new_layout_home.dart'; // feature: new-layout
-import 'features/orders/orders_screen.dart';
+import 'features/home/home_screen.dart';
 import 'features/providers.dart';
-import 'features/reorder/reorder_list_state.dart';
-import 'features/reorder/reorder_screen.dart';
-import 'features/settings/settings_screen.dart';
-import 'features/stats/stats_screen.dart';
 import 'services/shared_pdf_receiver.dart';
 
 class PantryApp extends ConsumerStatefulWidget {
@@ -25,7 +18,6 @@ class PantryApp extends ConsumerStatefulWidget {
 
 class _PantryAppState extends ConsumerState<PantryApp>
     with WidgetsBindingObserver {
-  int _selectedIndex = 0;
   final _navigatorKey = GlobalKey<NavigatorState>();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
@@ -68,7 +60,6 @@ class _PantryAppState extends ConsumerState<PantryApp>
   // shortcut: with sign-in enabled, a share while signed out opens review over
   // the sign-in screen; hold it until sign-in if auth is switched back on.
   void _openSharedPdf(Uint8List bytes) {
-    setState(() => _selectedIndex = 0);
     _navigatorKey.currentState?.push(
       MaterialPageRoute(builder: (_) => ReviewScreen(pdfBytes: bytes)),
     );
@@ -125,26 +116,6 @@ class _PantryAppState extends ConsumerState<PantryApp>
 
   @override
   Widget build(BuildContext context) {
-    const pages = [
-      InventoryScreen(),
-      ReorderScreen(),
-      OrdersScreen(),
-      StatsScreen(),
-      SettingsScreen(),
-    ];
-
-    final useSoonCount = ref.watch(useSoonCountProvider);
-    final reorderCount = ref.watch(reorderCountProvider);
-
-    if (authEnabled) {
-      // Signing out returns to the Inventory tab after the next sign-in.
-      ref.listen(authProvider, (_, next) {
-        if (next.value == null && _selectedIndex != 0) {
-          setState(() => _selectedIndex = 0);
-        }
-      });
-    }
-
     return MaterialApp(
       title: 'Pantry',
       navigatorKey: _navigatorKey,
@@ -154,7 +125,7 @@ class _PantryAppState extends ConsumerState<PantryApp>
       darkTheme: _buildTheme(Brightness.dark),
       themeMode: ThemeMode.system,
       home: !authEnabled
-          ? _home(pages, useSoonCount, reorderCount)
+          ? const HomeScreen()
           : ref
                 .watch(authProvider)
                 .when(
@@ -165,65 +136,8 @@ class _PantryAppState extends ConsumerState<PantryApp>
                   error: (_, _) => const SignInScreen(),
                   data: (session) => session == null
                       ? const SignInScreen()
-                      : _home(pages, useSoonCount, reorderCount),
+                      : const HomeScreen(),
                 ),
-    );
-  }
-
-  Widget _home(List<Widget> pages, int useSoonCount, int reorderCount) {
-    // feature: new-layout
-    if (ref.watch(newLayoutEnabledProvider)) return const NewLayoutHome();
-    return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-        },
-        destinations: [
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: useSoonCount > 0,
-              label: Text('$useSoonCount'),
-              child: const Icon(Icons.kitchen_outlined),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: useSoonCount > 0,
-              label: Text('$useSoonCount'),
-              child: const Icon(Icons.kitchen),
-            ),
-            label: 'Inventory',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: reorderCount > 0,
-              label: Text('$reorderCount'),
-              child: const Icon(Icons.shopping_cart_outlined),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: reorderCount > 0,
-              label: Text('$reorderCount'),
-              child: const Icon(Icons.shopping_cart),
-            ),
-            label: 'Re-order',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Orders',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Stats',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
-          ),
-        ],
-      ),
     );
   }
 }

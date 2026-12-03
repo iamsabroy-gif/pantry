@@ -94,12 +94,8 @@ void main() {
           });
     });
 
-    Future<void> pump(
-      WidgetTester tester, {
-      bool enabled = true,
-      bool compact = false,
-    }) async {
-      tester.view.physicalSize = Size((compact ? 480 : 360) * 3, 760 * 3);
+    Future<void> pump(WidgetTester tester, {bool enabled = true}) async {
+      tester.view.physicalSize = const Size(480 * 3, 760 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
 
@@ -138,7 +134,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(home: ReorderScreen(compact: compact)),
+          child: const MaterialApp(home: ReorderScreen()),
         ),
       );
       for (var i = 0; i < 5; i++) {
@@ -159,7 +155,7 @@ void main() {
       await pump(tester);
       expect(checkbox(tester).value, isFalse);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Blinkit'));
+      await tester.tap(find.byTooltip('Search on Blinkit'));
       await tester.pumpAndSettle();
       expect(calls.single['packages'], ['com.grofers.customerapp']);
       expect(
@@ -172,7 +168,7 @@ void main() {
     testWidgets('app-home fallback shows a paste hint', (tester) async {
       await pump(tester);
       channelResult = 'app';
-      await tester.tap(find.widgetWithText(FilledButton, 'Blinkit'));
+      await tester.tap(find.byTooltip('Search on Blinkit'));
       await tester.pumpAndSettle();
       expect(find.textContaining('paste it in search'), findsOneWidget);
     });
@@ -183,7 +179,7 @@ void main() {
       await pump(tester);
       expect(find.text('Shop on'), findsOneWidget);
       expect(find.text('Instamart'), findsNothing);
-      expect(find.textContaining('Tap Blinkit on an item'), findsOneWidget);
+      expect(find.byTooltip('Search on Blinkit'), findsOneWidget);
 
       await tester.tap(find.text('BigBasket'));
       await tester.runAsync(
@@ -191,7 +187,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Tap BigBasket on an item'), findsOneWidget);
+      expect(find.byTooltip('Search on BigBasket'), findsOneWidget);
       final settings = await tester.runAsync(
         () => db.select(db.appSettings).getSingle(),
       );
@@ -212,7 +208,7 @@ void main() {
       await pump(tester);
       await pickBigBasket(tester);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'BigBasket'));
+      await tester.tap(find.byTooltip('Search on BigBasket'));
       await tester.pumpAndSettle();
       expect(calls.single['packages'], [
         'com.bigbasket.mobileapp',
@@ -225,19 +221,13 @@ void main() {
       expect(checkbox(tester).value, isTrue);
     });
 
-    testWidgets('Find items on BigBasket copies the list and opens the app', (
+    testWidgets('Find all on BigBasket copies the list and opens the app', (
       tester,
     ) async {
       await pump(tester);
       await pickBigBasket(tester);
 
-      await tester.tap(find.text('Export'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Copies the list to paste in Shopping List'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Find items on BigBasket'));
+      await tester.tap(find.text('Find all on BigBasket (1)'));
       await tester.pumpAndSettle();
 
       expect(clipboard, 'Amul Taaza Toned Milk');
@@ -267,44 +257,11 @@ void main() {
       await pickBigBasket(tester);
       channelResult = 'web';
 
-      await tester.tap(find.text('Export'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Find items on BigBasket'));
+      await tester.tap(find.text('Find all on BigBasket (1)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Open BigBasket'));
       await tester.pumpAndSettle();
       expect(find.textContaining('BigBasket app not found'), findsOneWidget);
-    });
-
-    PopupMenuItem<Object?> photoItem(WidgetTester tester) =>
-        tester.widget<PopupMenuItem<Object?>>(
-          find.ancestor(
-            of: find.text('Export as photo (.png)'),
-            matching: find.byWidgetPredicate((w) => w is PopupMenuItem),
-          ),
-        );
-
-    testWidgets('photo export: enabled for Blinkit, disabled for BigBasket', (
-      tester,
-    ) async {
-      await pump(tester);
-      await tester.tap(find.text('Export'));
-      await tester.pumpAndSettle();
-      expect(photoItem(tester).enabled, isTrue);
-      expect(find.textContaining('Not used by'), findsNothing);
-      await tester.tapAt(const Offset(10, 700)); // close the menu
-      await tester.pumpAndSettle();
-
-      await pickBigBasket(tester);
-      await tester.tap(find.text('Export'));
-      await tester.pumpAndSettle();
-      expect(photoItem(tester).enabled, isFalse);
-      expect(find.textContaining('Not used by BigBasket'), findsOneWidget);
-      // Text and copy stay available.
-      expect(find.text('Export as text file (.txt)'), findsOneWidget);
-      await tester.tap(find.text('Export as photo (.png)'));
-      await tester.pumpAndSettle();
-      expect(shareCalls, isEmpty);
     });
 
     testWidgets('Shop tab: Photo link disabled for BigBasket only', (
@@ -316,7 +273,7 @@ void main() {
           matching: find.byWidgetPredicate((w) => w is TextButton),
         ),
       );
-      await pump(tester, compact: true);
+      await pump(tester);
       expect(photo().onPressed, isNotNull);
 
       await pickBigBasket(tester);
@@ -340,58 +297,57 @@ void main() {
       );
     });
 
-    testWidgets('switched off: photo export stays enabled', (tester) async {
+    testWidgets('switched off: Photo link stays enabled', (tester) async {
       await pump(tester, enabled: false);
-      await tester.tap(find.text('Export'));
-      await tester.pumpAndSettle();
-      expect(photoItem(tester).enabled, isTrue);
+      final photo = tester.widget<TextButton>(
+        find.ancestor(
+          of: find.text('Photo'),
+          matching: find.byWidgetPredicate((w) => w is TextButton),
+        ),
+      );
+      expect(photo.onPressed, isNotNull);
     });
 
     testWidgets('nothing opened: item stays unticked', (tester) async {
       await pump(tester);
       channelResult = 'none';
-      await tester.tap(find.widgetWithText(FilledButton, 'Blinkit'));
+      await tester.tap(find.byTooltip('Search on Blinkit'));
       await tester.pumpAndSettle();
       expect(checkbox(tester).value, isFalse);
       expect(find.textContaining("Couldn't open Blinkit"), findsOneWidget);
     });
 
-    testWidgets(
-      'Export > Find items sends a PDF of unticked names to Blinkit',
-      (tester) async {
-        await pump(tester);
-        await tester.tap(find.text('Export'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Find items on Blinkit'));
-        // Real file IO: let it run between frames.
-        for (var i = 0; i < 20 && shareCalls.isEmpty; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 50)),
-          );
-          await tester.pump(const Duration(milliseconds: 50));
-        }
-        await tester.pumpAndSettle();
+    testWidgets('Find all sends a PDF of unticked names to Blinkit', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tester.tap(find.text('Find all on Blinkit (1)'));
+      // Real file IO: let it run between frames.
+      for (var i = 0; i < 20 && shareCalls.isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
 
-        expect(shareCalls, hasLength(1));
-        expect(shareCalls.single['packages'], ['com.grofers.customerapp']);
-        expect(shareCalls.single['mimeType'], 'application/pdf');
-        final path = shareCalls.single['path'] as String;
-        expect(path, startsWith(shareDir.path));
-        expect(File(path).existsSync(), isTrue);
-        expect(find.byType(SnackBar), findsNothing);
-        // Ticks untouched (nothing bought yet).
-        expect(checkbox(tester).value, isFalse);
-      },
-    );
+      expect(shareCalls, hasLength(1));
+      expect(shareCalls.single['packages'], ['com.grofers.customerapp']);
+      expect(shareCalls.single['mimeType'], 'application/pdf');
+      final path = shareCalls.single['path'] as String;
+      expect(path, startsWith(shareDir.path));
+      expect(File(path).existsSync(), isTrue);
+      expect(find.byType(SnackBar), findsNothing);
+      // Ticks untouched (nothing bought yet).
+      expect(checkbox(tester).value, isFalse);
+    });
 
-    testWidgets('Find items falls back to the share sheet with a hint', (
+    testWidgets('Find all falls back to the share sheet with a hint', (
       tester,
     ) async {
       await pump(tester);
       shareResult = 'chooser';
-      await tester.tap(find.text('Export'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Find items on Blinkit'));
+      await tester.tap(find.text('Find all on Blinkit (1)'));
       // Real file IO: let it run between frames.
       for (var i = 0; i < 20 && shareCalls.isEmpty; i++) {
         await tester.runAsync(
@@ -403,17 +359,12 @@ void main() {
       expect(find.textContaining("didn't take the file"), findsOneWidget);
     });
 
-    testWidgets('switched off in Settings: original Re-order screen', (
-      tester,
-    ) async {
+    testWidgets('switched off in Settings: no store buttons', (tester) async {
       await pump(tester, enabled: false);
       expect(find.text('Shop on'), findsNothing);
-      expect(find.widgetWithText(FilledButton, 'Blinkit'), findsNothing);
-      expect(find.textContaining('Tap an item to copy'), findsOneWidget);
-
-      await tester.tap(find.text('Export'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Find items on'), findsNothing);
+      expect(find.byTooltip('Search on Blinkit'), findsNothing);
+      expect(find.textContaining('Find all on'), findsNothing);
+      expect(find.text('Copy'), findsOneWidget);
     });
   });
 

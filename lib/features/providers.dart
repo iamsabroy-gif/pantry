@@ -97,10 +97,12 @@ final settingsProvider = StreamProvider<AppSetting>((ref) {
 });
 
 /// Keyed by the first day of the month.
-final monthlyReportProvider =
-    StreamProvider.family<MonthlyReport, DateTime>((ref, month) {
-      return ref.watch(repositoryProvider).watchMonthlyReport(month);
-    });
+final monthlyReportProvider = StreamProvider.family<MonthlyReport, DateTime>((
+  ref,
+  month,
+) {
+  return ref.watch(repositoryProvider).watchMonthlyReport(month);
+});
 
 /// Today's local date. Changes at midnight and when the app comes back to the
 /// foreground on a new day, so expiry-based lists and counts stay current.

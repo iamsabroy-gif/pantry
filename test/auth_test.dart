@@ -204,10 +204,7 @@ void main() {
       await tester.tap(find.text('Send code'));
       await tester.pump();
       expect(fake.sentTo, ['new@user.com']);
-      expect(
-        find.textContaining('Code sent to n•w@user.com'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Code sent to n•w@user.com'), findsOneWidget);
       expect(find.text('Resend code in 60 s'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '000000');

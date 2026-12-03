@@ -1,6 +1,6 @@
-// Feature: shop on Blinkit or BigBasket from the Re-order list.
+// Feature: shop on Blinkit or BigBasket from the Shop tab.
 //
-// Turned on/off in Settings ("Shop from Re-order list"). To remove the feature
+// Turned on/off in Settings ("Shop on Blinkit or BigBasket"). To remove the feature
 // entirely, delete this file and lib/services/store_launcher.dart, then remove
 // the lines tagged `feature: shop-on-store` (search the repo for that tag).
 
@@ -153,10 +153,7 @@ Future<void> findItemsInStore(
 
 /// "Shop on [Blinkit | BigBasket]" switch for the Re-order list.
 class StorePicker extends ConsumerWidget {
-  const StorePicker({super.key, this.hint});
-
-  /// Help text under the switch.
-  final String? hint;
+  const StorePicker({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -169,35 +166,23 @@ class StorePicker extends ConsumerWidget {
         color: scheme.primaryContainer.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              const Text(
-                'Shop on',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SegmentedButton<GroceryStore>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final s in GroceryStore.values)
-                      ButtonSegment(value: s, label: Text(s.label)),
-                  ],
-                  selected: {store},
-                  onSelectionChanged: (sel) => ref
-                      .read(repositoryProvider)
-                      .updateSettings(shopStore: sel.first.name),
-                ),
-              ),
-            ],
+          const Text('Shop on', style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: SegmentedButton<GroceryStore>(
+              showSelectedIcon: false,
+              segments: [
+                for (final s in GroceryStore.values)
+                  ButtonSegment(value: s, label: Text(s.label)),
+              ],
+              selected: {store},
+              onSelectionChanged: (sel) => ref
+                  .read(repositoryProvider)
+                  .updateSettings(shopStore: sel.first.name),
+            ),
           ),
-          if (hint != null) ...[
-            const SizedBox(height: 8),
-            Text(hint!, style: Theme.of(context).textTheme.bodySmall),
-          ],
         ],
       ),
     );
@@ -207,18 +192,10 @@ class StorePicker extends ConsumerWidget {
 /// Opens the item's search in the selected store. Calls [onOpened] when
 /// something opened (so the list can tick the item off).
 class ShopItemButton extends ConsumerWidget {
-  const ShopItemButton({
-    super.key,
-    required this.name,
-    required this.onOpened,
-    this.compact = false,
-  });
+  const ShopItemButton({super.key, required this.name, required this.onOpened});
 
   final String name;
   final VoidCallback onOpened;
-
-  /// Icon only (feature: new-layout).
-  final bool compact;
 
   Future<void> _shop(BuildContext context, WidgetRef ref) async {
     final store = ref.read(selectedStoreProvider);
@@ -234,18 +211,11 @@ class ShopItemButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(selectedStoreProvider);
-    if (compact) {
-      return IconButton.filledTonal(
-        visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
-        onPressed: () => _shop(context, ref),
-        icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-        tooltip: 'Search on ${store.label}',
-      );
-    }
-    return FilledButton.tonalIcon(
+    return IconButton.filledTonal(
+      visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
       onPressed: () => _shop(context, ref),
       icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-      label: Text(store.label),
+      tooltip: 'Search on ${store.label}',
     );
   }
 }

@@ -25,19 +25,6 @@ class SettingsScreen extends ConsumerWidget {
 
           return ListView(
             children: [
-              // feature: new-layout
-              SwitchListTile(
-                secondary: const Icon(Icons.auto_awesome_outlined),
-                title: const Text('New layout'),
-                subtitle: const Text(
-                  'Today, Pantry and Shop tabs. Turn off for the classic layout.',
-                ),
-                value: settings.newLayout,
-                onChanged: (enabled) => ref
-                    .read(repositoryProvider)
-                    .updateSettings(newLayout: enabled),
-              ),
-              const Divider(),
               SwitchListTile(
                 title: const Text('Daily use-soon reminders'),
                 subtitle: const Text(
@@ -124,9 +111,9 @@ class SettingsScreen extends ConsumerWidget {
               // feature: shop-on-store
               const Divider(),
               SwitchListTile(
-                title: const Text('Shop from Re-order list'),
+                title: const Text('Shop on Blinkit or BigBasket'),
                 subtitle: const Text(
-                  'Search items on Blinkit or BigBasket from the Re-order list',
+                  'Store buttons and "Find all" on the Shop tab',
                 ),
                 value: settings.shopEnabled,
                 onChanged: (enabled) => ref

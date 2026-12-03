@@ -127,8 +127,9 @@ class InvoiceImporter {
       );
     }
 
-    final allInvoiceNumbers =
-        bundle.invoices.map((inv) => inv.invoiceNumber).toList();
+    final allInvoiceNumbers = bundle.invoices
+        .map((inv) => inv.invoiceNumber)
+        .toList();
     final dupCheck = await repository.checkOrderImport(
       bundle.orderId,
       allInvoiceNumbers,
@@ -150,8 +151,10 @@ class InvoiceImporter {
     final invoicesToImport = dupCheck.existingOrder == null
         ? bundle.invoices
         : bundle.invoices
-            .where((inv) => dupCheck.newInvoiceNumbers.contains(inv.invoiceNumber))
-            .toList();
+              .where(
+                (inv) => dupCheck.newInvoiceNumbers.contains(inv.invoiceNumber),
+              )
+              .toList();
 
     final items = <EditableDraftItem>[];
     for (final inv in invoicesToImport) {
@@ -161,8 +164,10 @@ class InvoiceImporter {
     }
 
     final units = invoicesToImport.fold(0, (s, i) => s + i.effectiveUnits);
-    final totalPaise =
-        invoicesToImport.fold(0, (s, i) => s + i.effectiveTotalPaise);
+    final totalPaise = invoicesToImport.fold(
+      0,
+      (s, i) => s + i.effectiveTotalPaise,
+    );
     final warnings = invoicesToImport
         .map((i) => i.selfCheckWarning)
         .whereType<String>()

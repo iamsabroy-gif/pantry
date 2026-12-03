@@ -15,34 +15,78 @@ void main() {
     final report = MonthlyStats.compute(
       month: now,
       products: const [
-        StatsProduct(id: 'm', name: 'Amul Taaza Homogenised Toned Milk 1 L',
-            category: 'dairy', defaultUnit: 'l'),
-        StatsProduct(id: 'r', name: 'Rice', category: 'staples',
-            defaultUnit: 'kg'),
+        StatsProduct(
+          id: 'm',
+          name: 'Amul Taaza Homogenised Toned Milk 1 L',
+          category: 'dairy',
+          defaultUnit: 'l',
+        ),
+        StatsProduct(
+          id: 'r',
+          name: 'Rice',
+          category: 'staples',
+          defaultUnit: 'kg',
+        ),
       ],
       batches: [
-        StatsBatch(productId: 'm', quantity: 2, remaining: 0, unit: 'l',
-            pricePaise: 13800, purchasedAt: now, isActive: false),
-        StatsBatch(productId: 'r', quantity: 5, remaining: 4, unit: 'kg',
-            pricePaise: 45000, purchasedAt: now, isActive: true),
+        StatsBatch(
+          productId: 'm',
+          quantity: 2,
+          remaining: 0,
+          unit: 'l',
+          pricePaise: 13800,
+          purchasedAt: now,
+          isActive: false,
+        ),
+        StatsBatch(
+          productId: 'r',
+          quantity: 5,
+          remaining: 4,
+          unit: 'kg',
+          pricePaise: 45000,
+          purchasedAt: now,
+          isActive: true,
+        ),
       ],
       events: [
-        StatsEvent(productId: 'm', kind: 'used', amount: 1500, unit: 'ml',
-            valuePaise: 10350, occurredAt: now),
-        StatsEvent(productId: 'm', kind: 'wasted', amount: 0.5, unit: 'l',
-            valuePaise: 3450, occurredAt: now),
-        StatsEvent(productId: 'r', kind: 'used', amount: 1, unit: 'kg',
-            valuePaise: 9000, occurredAt: now),
+        StatsEvent(
+          productId: 'm',
+          kind: 'used',
+          amount: 1500,
+          unit: 'ml',
+          valuePaise: 10350,
+          occurredAt: now,
+        ),
+        StatsEvent(
+          productId: 'm',
+          kind: 'wasted',
+          amount: 0.5,
+          unit: 'l',
+          valuePaise: 3450,
+          occurredAt: now,
+        ),
+        StatsEvent(
+          productId: 'r',
+          kind: 'used',
+          amount: 1,
+          unit: 'kg',
+          valuePaise: 9000,
+          occurredAt: now,
+        ),
       ],
       orders: [StatsOrder(orderedAt: now, totalPaise: 61000)],
     );
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        monthlyReportProvider.overrideWith((ref, month) => Stream.value(report)),
-      ],
-      child: const MaterialApp(home: StatsScreen()),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          monthlyReportProvider.overrideWith(
+            (ref, month) => Stream.value(report),
+          ),
+        ],
+        child: const MaterialApp(home: StatsScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Spent on items'), findsOneWidget);

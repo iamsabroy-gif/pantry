@@ -1,9 +1,8 @@
-// feature: new-layout
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/pantry_repository.dart';
-import '../inventory/inventory_screen.dart'
+import '../inventory/stock_sheets.dart'
     show openManualAddSheet, showUseSomeSheet;
 import '../inventory/item_detail_screen.dart';
 import '../orders/orders_screen.dart';

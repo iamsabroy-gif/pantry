@@ -29,9 +29,7 @@ void main() {
       expect(InvoiceParser.parse(_instamart).store, InvoiceStore.instamart);
       expect(InvoiceParser.parse(_zepto).store, InvoiceStore.zepto);
       expect(
-        InvoiceParser.parse(
-          _fixture('blinkit_invoice_4147929743'),
-        ).store,
+        InvoiceParser.parse(_fixture('blinkit_invoice_4147929743')).store,
         InvoiceStore.blinkit,
       );
     });
@@ -65,10 +63,10 @@ void main() {
       expect(bundle.invoiceDate, DateTime(2026, 9, 15));
       expect(bundle.hasMixedOrderIds, isFalse);
       expect(bundle.selfCheckWarnings, isEmpty);
-      expect(
-        bundle.invoices.map((i) => i.invoiceNumber),
-        ['260915IMPJW32850', '260915SWIM156038'],
-      );
+      expect(bundle.invoices.map((i) => i.invoiceNumber), [
+        '260915IMPJW32850',
+        '260915SWIM156038',
+      ]);
 
       // Name wraps over three lines above the numbers.
       final milk = bundle.allLines.single;
@@ -92,13 +90,10 @@ void main() {
       final text = _instamart.replaceFirst('04011000', 'XXXX');
       final bundle = InvoiceParser.parse(text);
       expect(bundle.allLines, isEmpty);
-      expect(
-        bundle.selfCheckWarnings,
-        [
-          'Invoice 260915IMPJW32850: read items worth ₹0 of ₹72. '
-              'Add the rest manually.',
-        ],
-      );
+      expect(bundle.selfCheckWarnings, [
+        'Invoice 260915IMPJW32850: read items worth ₹0 of ₹72. '
+            'Add the rest manually.',
+      ]);
     });
   });
 
@@ -110,10 +105,10 @@ void main() {
       expect(bundle.invoiceDate, DateTime(2024, 6, 29));
       expect(bundle.hasMixedOrderIds, isFalse);
       expect(bundle.selfCheckWarnings, isEmpty);
-      expect(
-        bundle.invoices.map((i) => i.invoiceNumber),
-        ['C190624-626197', 'ZPWB062400167350'],
-      );
+      expect(bundle.invoices.map((i) => i.invoiceNumber), [
+        'C190624-626197',
+        'ZPWB062400167350',
+      ]);
 
       final lines = bundle.allLines;
       expect(lines, hasLength(34));
@@ -176,13 +171,10 @@ void main() {
       );
       final bundle = InvoiceParser.parse(text);
       expect(bundle.allLines, hasLength(33));
-      expect(
-        bundle.selfCheckWarnings,
-        [
-          'Invoice C190624-626197: read items worth ₹4150 of ₹4231. '
-              'Add the rest manually.',
-        ],
-      );
+      expect(bundle.selfCheckWarnings, [
+        'Invoice C190624-626197: read items worth ₹4150 of ₹4231. '
+            'Add the rest manually.',
+      ]);
     });
 
     test('line endings do not matter (CRLF from pdfrx, LF elsewhere)', () {
@@ -204,8 +196,10 @@ void main() {
       cleanStoreItemName('Pomegranate 2 pcs (Approx. 350g -'),
       'Pomegranate 2 pcs',
     );
-    expect(cleanStoreItemName('Gooseberry (Amla) 250 g'),
-        'Gooseberry (Amla) 250 g');
+    expect(
+      cleanStoreItemName('Gooseberry (Amla) 250 g'),
+      'Gooseberry (Amla) 250 g',
+    );
   });
 
   group('InvoiceImporter with Instamart and Zepto', () {
@@ -228,48 +222,52 @@ void main() {
     tearDown(() => db.close());
 
     Future<void> save(ImportDraft draft) => repo.saveImportedOrder(
-          source: draft.source,
-          externalOrderId: draft.externalOrderId,
-          invoiceNumbers: draft.invoiceNumbers,
-          itemUnits: draft.itemUnits,
-          totalAmountPaise: draft.totalAmountPaise,
-          orderedAt: draft.orderedAt,
-          items: draft.items.map((i) => i.toOrderDraftItem()).toList(),
-          appendToOrderId: draft.appendToOrderId,
+      source: draft.source,
+      externalOrderId: draft.externalOrderId,
+      invoiceNumbers: draft.invoiceNumbers,
+      itemUnits: draft.itemUnits,
+      totalAmountPaise: draft.totalAmountPaise,
+      orderedAt: draft.orderedAt,
+      items: draft.items.map((i) => i.toOrderDraftItem()).toList(),
+      appendToOrderId: draft.appendToOrderId,
+    );
+
+    test(
+      'Zepto: store source, pack sizes from names, duplicate check',
+      () async {
+        final draft = await importer.prepareFromExtractedText(_zepto);
+        expect(draft.parseErrorMessage, isNull);
+        expect(draft.source, 'zepto_invoice');
+        expect(draft.externalOrderId, '9A25AKSPC62713');
+        expect(draft.items, hasLength(34));
+        expect(draft.itemUnits, 40);
+        expect(draft.totalAmountPaise, 423826);
+
+        final tomato = draft.items.firstWhere(
+          (i) => i.name == 'Organic Tomato 500 g',
         );
+        expect(tomato.upc, isNull);
+        expect(tomato.packSize, 500);
+        expect(tomato.unit, 'g');
+        expect(tomato.category, 'vegetable');
 
-    test('Zepto: store source, pack sizes from names, duplicate check',
-        () async {
-      final draft = await importer.prepareFromExtractedText(_zepto);
-      expect(draft.parseErrorMessage, isNull);
-      expect(draft.source, 'zepto_invoice');
-      expect(draft.externalOrderId, '9A25AKSPC62713');
-      expect(draft.items, hasLength(34));
-      expect(draft.itemUnits, 40);
-      expect(draft.totalAmountPaise, 423826);
+        final pomegranate = draft.items.firstWhere(
+          (i) => i.name == 'Pomegranate 2 pcs',
+        );
+        expect(pomegranate.packs, 2);
+        expect(pomegranate.packSize, 2);
+        expect(pomegranate.unit, 'pc');
 
-      final tomato =
-          draft.items.firstWhere((i) => i.name == 'Organic Tomato 500 g');
-      expect(tomato.upc, isNull);
-      expect(tomato.packSize, 500);
-      expect(tomato.unit, 'g');
-      expect(tomato.category, 'vegetable');
+        await save(draft);
+        final orders = await repo.watchOrders().first;
+        expect(orders.single.source, 'zepto_invoice');
+        expect(orders.single.totalAmountPaise, 423826);
 
-      final pomegranate =
-          draft.items.firstWhere((i) => i.name == 'Pomegranate 2 pcs');
-      expect(pomegranate.packs, 2);
-      expect(pomegranate.packSize, 2);
-      expect(pomegranate.unit, 'pc');
-
-      await save(draft);
-      final orders = await repo.watchOrders().first;
-      expect(orders.single.source, 'zepto_invoice');
-      expect(orders.single.totalAmountPaise, 423826);
-
-      final again = await importer.prepareFromExtractedText(_zepto);
-      expect(again.duplicateOrder, isNotNull);
-      expect(again.items, isEmpty);
-    });
+        final again = await importer.prepareFromExtractedText(_zepto);
+        expect(again.duplicateOrder, isNotNull);
+        expect(again.items, isEmpty);
+      },
+    );
 
     test('Instamart: one item, order total includes fees', () async {
       final draft = await importer.prepareFromExtractedText(_instamart);

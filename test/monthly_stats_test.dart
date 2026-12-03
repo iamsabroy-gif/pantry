@@ -11,18 +11,17 @@ OrderDraftItem _item(
   double packSize = 1,
   String unit = 'l',
   int? pricePaise,
-}) =>
-    OrderDraftItem(
-      name: name,
-      category: category,
-      shelfLifeDays: 30,
-      storage: 'fridge',
-      isStaple: false,
-      packs: packs,
-      packSize: packSize,
-      unit: unit,
-      pricePaise: pricePaise,
-    );
+}) => OrderDraftItem(
+  name: name,
+  category: category,
+  shelfLifeDays: 30,
+  storage: 'fridge',
+  isStaple: false,
+  packs: packs,
+  packSize: packSize,
+  unit: unit,
+  pricePaise: pricePaise,
+);
 
 void main() {
   late AppDatabase db;
@@ -37,10 +36,9 @@ void main() {
     await db.close();
   });
 
-  Future<String> productId(String name) async =>
-      (await (db.select(db.products)..where((p) => p.name.equals(name)))
-              .getSingle())
-          .id;
+  Future<String> productId(String name) async => (await (db.select(
+    db.products,
+  )..where((p) => p.name.equals(name))).getSingle()).id;
 
   test('monthly report: spend, partial use, waste and statuses', () async {
     final nov = DateTime(2026, 11, 5);
@@ -66,8 +64,13 @@ void main() {
       totalAmountPaise: 52000,
       orderedAt: dec,
       items: [
-        _item('Rice', category: 'staples', packSize: 2, unit: 'kg',
-            pricePaise: 20000),
+        _item(
+          'Rice',
+          category: 'staples',
+          packSize: 2,
+          unit: 'kg',
+          pricePaise: 20000,
+        ),
         _item('Paneer', packSize: 200, unit: 'g', pricePaise: 10000),
         _item('Bread', category: 'bakery', unit: 'pack', pricePaise: 5000),
         _item('Curd', packSize: 400, unit: 'g', pricePaise: 6000),
@@ -80,16 +83,22 @@ void main() {
 
     // Milk (Nov batch): used 0.5 L, then the rest thrown away in December.
     await repo.consumeProductFifo(milk, 500, 'ml', now: DateTime(2026, 12, 4));
-    await repo.closeAllActiveBatches(milk, 'wasted',
-        now: DateTime(2026, 12, 6));
+    await repo.closeAllActiveBatches(
+      milk,
+      'wasted',
+      now: DateTime(2026, 12, 6),
+    );
     // Rice: 500 g used, still in stock.
     await repo.consumeProductFifo(rice, 0.5, 'kg', now: DateTime(2026, 12, 7));
     // Paneer: finished via "remaining" edit to 50 g, then marked used.
-    final paneerBatch = await (db.select(db.stockBatches)
-          ..where((b) => b.productId.equals(paneer)))
-        .getSingle();
-    await repo.updateBatch(paneerBatch.id,
-        remaining: 50, now: DateTime(2026, 12, 8));
+    final paneerBatch = await (db.select(
+      db.stockBatches,
+    )..where((b) => b.productId.equals(paneer))).getSingle();
+    await repo.updateBatch(
+      paneerBatch.id,
+      remaining: 50,
+      now: DateTime(2026, 12, 8),
+    );
     await repo.closeBatch(paneerBatch.id, 'used', now: DateTime(2026, 12, 9));
 
     final report = await repo.getMonthlyReport(DateTime(2026, 12, 20));
@@ -126,8 +135,11 @@ void main() {
     expect(byName['Bread']!.status, ConsumptionStatus.unused);
 
     expect(report.categories.first.category, 'staples');
-    expect(report.categories.map((c) => c.category),
-        ['staples', 'dairy', 'bakery']);
+    expect(report.categories.map((c) => c.category), [
+      'staples',
+      'dairy',
+      'bakery',
+    ]);
 
     // November only sees the milk purchase, no usage.
     final novReport = await repo.getMonthlyReport(nov);
@@ -170,8 +182,9 @@ void main() {
   });
 
   test('v2 to v3 migration backfills closed batches', () async {
-    final executor = NativeDatabase.memory(setup: (raw) {
-      raw.execute('''
+    final executor = NativeDatabase.memory(
+      setup: (raw) {
+        raw.execute('''
         CREATE TABLE products (id TEXT NOT NULL PRIMARY KEY, upc TEXT UNIQUE,
           name TEXT NOT NULL, match_key TEXT NOT NULL UNIQUE,
           category TEXT NOT NULL, shelf_life_days INTEGER NOT NULL,
@@ -191,26 +204,32 @@ void main() {
           reminder_hour INTEGER NOT NULL DEFAULT 9,
           reminder_minute INTEGER NOT NULL DEFAULT 0);
       ''');
-      final closed = DateTime(2026, 11, 20).millisecondsSinceEpoch ~/ 1000;
-      final bought = DateTime(2026, 11, 1).millisecondsSinceEpoch ~/ 1000;
-      raw.execute('''
+        final closed = DateTime(2026, 11, 20).millisecondsSinceEpoch ~/ 1000;
+        final bought = DateTime(2026, 11, 1).millisecondsSinceEpoch ~/ 1000;
+        raw.execute('''
         INSERT INTO products VALUES ('p1', NULL, 'Milk', 'milk', 'dairy', 2,
           'fridge', 1, 1, 'l');
         INSERT INTO stock_batches VALUES
           ('b1', 'p1', NULL, 1, 1, 'l', 0, 6000, $bought, $bought, 'wasted', $closed),
           ('b2', 'p1', NULL, 1, 1, 'l', 1, 6000, $bought, $bought, 'active', NULL);
       ''');
-      raw.execute('PRAGMA user_version = 2;');
-    });
+        raw.execute('PRAGMA user_version = 2;');
+      },
+    );
     final migrated = AppDatabase.forTesting(executor);
     addTearDown(migrated.close);
 
-    final report =
-        await PantryRepository(migrated).getMonthlyReport(DateTime(2026, 11));
+    final report = await PantryRepository(migrated)
+        .getMonthlyReport(DateTime(2026, 11));
     expect(report.wastedPaise, 6000);
     expect(report.items.single.wastedQty, 1);
     expect(report.itemSpendPaise, 12000);
-    expect(await migrated.customSelect('PRAGMA user_version').getSingle()
-        .then((r) => r.data.values.first), migrated.schemaVersion);
+    expect(
+      await migrated
+          .customSelect('PRAGMA user_version')
+          .getSingle()
+          .then((r) => r.data.values.first),
+      migrated.schemaVersion,
+    );
   });
 }

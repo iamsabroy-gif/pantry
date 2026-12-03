@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:testapp/app.dart';
 import 'package:testapp/data/database.dart';
 import 'package:testapp/data/pantry_repository.dart';
-import 'package:testapp/features/new_layout/new_layout_home.dart';
+import 'package:testapp/features/home/home_screen.dart';
 import 'package:testapp/features/providers.dart';
 import 'package:testapp/services/reminder_service.dart';
 
@@ -29,17 +29,16 @@ OrderDraftItem _item(
   bool staple = false,
   int shelf = 30,
   String category = 'dairy',
-}) =>
-    OrderDraftItem(
-      name: name,
-      category: category,
-      shelfLifeDays: shelf,
-      storage: 'fridge',
-      isStaple: staple,
-      packSize: 1,
-      unit: 'l',
-      pricePaise: 6000,
-    );
+}) => OrderDraftItem(
+  name: name,
+  category: category,
+  shelfLifeDays: shelf,
+  storage: 'fridge',
+  isStaple: staple,
+  packSize: 1,
+  unit: 'l',
+  pricePaise: 6000,
+);
 
 void main() {
   late AppDatabase db;
@@ -54,13 +53,15 @@ void main() {
     if (seed != null) {
       await tester.runAsync(() => seed(PantryRepository(db)));
     }
-    container = ProviderContainer(overrides: [
-      databaseProvider.overrideWithValue(db),
-      todayProvider.overrideWith(_FixedToday.new),
-      reminderServiceProvider.overrideWith(
-        (ref) => _FakeReminderService(ref.watch(repositoryProvider)),
-      ),
-    ]);
+    container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        todayProvider.overrideWith(_FixedToday.new),
+        reminderServiceProvider.overrideWith(
+          (ref) => _FakeReminderService(ref.watch(repositoryProvider)),
+        ),
+      ],
+    );
     addTearDown(() async {
       container.dispose();
       await db.close();
@@ -73,54 +74,45 @@ void main() {
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 5; i++) {
       await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
       await tester.pump(const Duration(milliseconds: 100));
     }
     await tester.pumpAndSettle();
   }
 
-  testWidgets('New layout switch toggles between classic and new tabs',
-      (tester) async {
+  testWidgets('app opens on Today · Pantry · Shop; no layout switch', (
+    tester,
+  ) async {
     await pump(tester, const PantryApp());
     await settle(tester);
 
-    // Classic layout by default.
-    expect(find.text('Inventory'), findsOneWidget);
-    expect(find.text('Stats'), findsOneWidget);
-    expect(find.byType(NewLayoutHome), findsNothing);
-
-    await tester.tap(find.text('Settings'));
-    await settle(tester);
-    await tester.tap(find.text('New layout'));
-    await settle(tester);
-
-    expect(find.byType(NewLayoutHome), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Pantry'), findsOneWidget);
     expect(find.text('Shop'), findsOneWidget);
     expect(find.text('Inventory'), findsNothing);
 
-    // Settings is under the gear on Today; switching off restores classic.
+    // Settings is under the gear on Today.
     await tester.tap(find.byTooltip('Settings'));
     await settle(tester);
-    await tester.tap(find.text('New layout'));
-    await settle(tester);
-    await tester.pageBack();
-    await settle(tester);
-    expect(find.byType(NewLayoutHome), findsNothing);
-    expect(find.text('Inventory'), findsOneWidget);
+    expect(find.text('Daily use-soon reminders'), findsOneWidget);
+    expect(find.text('New layout'), findsNothing);
   });
 
-  testWidgets('Today: use-first item, Used with Undo, running out, Shop tab',
-      (tester) async {
+  testWidgets('Today: use-first item, Used with Undo, running out, Shop tab', (
+    tester,
+  ) async {
     await pump(
       tester,
-      const MaterialApp(home: NewLayoutHome()),
+      const MaterialApp(home: HomeScreen()),
       seed: (repo) async {
         await repo.addManualItem(item: _item('Toned Milk', shelf: 1));
         await repo.addManualItem(item: _item('Basmati Rice', shelf: 300));
         await repo.addManualItem(item: _item('Sugar', staple: true));
-        final sugar = (await repo.watchInventory().first)
-            .firstWhere((i) => i.product.name == 'Sugar');
+        final sugar = (await repo.watchInventory().first).firstWhere(
+          (i) => i.product.name == 'Sugar',
+        );
         await repo.closeAllActiveBatches(sugar.product.id, 'used');
       },
     );
@@ -140,6 +132,7 @@ void main() {
     await tester.tap(find.text('Undo'));
     await settle(tester);
     expect(find.text('Toned Milk'), findsOneWidget);
+    expect(container.read(useSoonCountProvider), 1);
 
     await tester.tap(find.text('Shop →'));
     await settle(tester);
@@ -150,7 +143,7 @@ void main() {
   testWidgets('Pantry: search, category filter and item menu', (tester) async {
     await pump(
       tester,
-      const MaterialApp(home: NewLayoutHome()),
+      const MaterialApp(home: HomeScreen()),
       seed: (repo) async {
         await repo.addManualItem(item: _item('Toned Milk', shelf: 5));
         await repo.addManualItem(

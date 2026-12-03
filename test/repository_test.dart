@@ -16,62 +16,65 @@ void main() {
     await db.close();
   });
 
-  test('re-buying product with same UPC but new name adds batch to same product', () async {
-    final t1 = DateTime(2026, 11, 26);
-    final t2 = DateTime(2026, 12, 1);
+  test(
+    're-buying product with same UPC but new name adds batch to same product',
+    () async {
+      final t1 = DateTime(2026, 11, 26);
+      final t2 = DateTime(2026, 12, 1);
 
-    await repo.saveImportedOrder(
-      source: 'blinkit_invoice',
-      externalOrderId: '4147929743',
-      invoiceNumbers: const ['INV1'],
-      itemUnits: 2,
-      totalAmountPaise: 16000,
-      orderedAt: t1,
-      items: const [
-        OrderDraftItem(
-          upc: '8901262150064',
-          name: 'Amul Taaza Homogenised Toned Milk',
-          category: 'dairy',
-          shelfLifeDays: 2,
-          storage: 'fridge',
-          isStaple: true,
-          packs: 2,
-          packSize: 1,
-          unit: 'l',
-          pricePaise: 16000,
-        ),
-      ],
-    );
+      await repo.saveImportedOrder(
+        source: 'blinkit_invoice',
+        externalOrderId: '4147929743',
+        invoiceNumbers: const ['INV1'],
+        itemUnits: 2,
+        totalAmountPaise: 16000,
+        orderedAt: t1,
+        items: const [
+          OrderDraftItem(
+            upc: '8901262150064',
+            name: 'Amul Taaza Homogenised Toned Milk',
+            category: 'dairy',
+            shelfLifeDays: 2,
+            storage: 'fridge',
+            isStaple: true,
+            packs: 2,
+            packSize: 1,
+            unit: 'l',
+            pricePaise: 16000,
+          ),
+        ],
+      );
 
-    await repo.saveImportedOrder(
-      source: 'blinkit_invoice',
-      externalOrderId: '4147929999',
-      invoiceNumbers: const ['INV2'],
-      itemUnits: 1,
-      totalAmountPaise: 8000,
-      orderedAt: t2,
-      items: const [
-        OrderDraftItem(
-          upc: '8901262150064',
-          name: 'Amul Taaza Toned Milk Fresh',
-          category: 'dairy',
-          shelfLifeDays: 2,
-          storage: 'fridge',
-          isStaple: true,
-          packs: 1,
-          packSize: 1,
-          unit: 'l',
-          pricePaise: 8000,
-        ),
-      ],
-    );
+      await repo.saveImportedOrder(
+        source: 'blinkit_invoice',
+        externalOrderId: '4147929999',
+        invoiceNumbers: const ['INV2'],
+        itemUnits: 1,
+        totalAmountPaise: 8000,
+        orderedAt: t2,
+        items: const [
+          OrderDraftItem(
+            upc: '8901262150064',
+            name: 'Amul Taaza Toned Milk Fresh',
+            category: 'dairy',
+            shelfLifeDays: 2,
+            storage: 'fridge',
+            isStaple: true,
+            packs: 1,
+            packSize: 1,
+            unit: 'l',
+            pricePaise: 8000,
+          ),
+        ],
+      );
 
-    final inventory = await repo.watchInventory().first;
-    expect(inventory.length, 1);
-    expect(inventory.first.product.name, 'Amul Taaza Toned Milk Fresh');
-    expect(inventory.first.activeBatches.length, 2);
-    expect(inventory.first.formattedRemaining(), '3 L');
-  });
+      final inventory = await repo.watchInventory().first;
+      expect(inventory.length, 1);
+      expect(inventory.first.product.name, 'Amul Taaza Toned Milk Fresh');
+      expect(inventory.first.activeBatches.length, 2);
+      expect(inventory.first.formattedRemaining(), '3 L');
+    },
+  );
 
   test('detects duplicate order and supports partial invoice append', () async {
     await repo.saveImportedOrder(
@@ -98,18 +101,16 @@ void main() {
     );
 
     // Same invoice -> allAlreadyImported
-    final dupCheck = await repo.checkOrderImport(
-      '4147929743',
-      const ['C373351T27088138'],
-    );
+    final dupCheck = await repo.checkOrderImport('4147929743', const [
+      'C373351T27088138',
+    ]);
     expect(dupCheck.allAlreadyImported, isTrue);
     expect(dupCheck.existingOrder, isNotNull);
 
     // Second invoice of same order -> partialNewInvoices
-    final partialCheck = await repo.checkOrderImport(
-      '4147929743',
-      const ['C17945T270140567'],
-    );
+    final partialCheck = await repo.checkOrderImport('4147929743', const [
+      'C17945T270140567',
+    ]);
     expect(partialCheck.allAlreadyImported, isFalse);
     expect(partialCheck.newInvoiceNumbers, ['C17945T270140567']);
 

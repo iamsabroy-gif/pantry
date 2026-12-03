@@ -282,17 +282,19 @@ class MonthlyStats {
       ..sort((a, b) {
         final bySpend = b.boughtPaise.compareTo(a.boughtPaise);
         if (bySpend != 0) return bySpend;
-        final byConsumed = (b.usedPaise + b.wastedPaise)
-            .compareTo(a.usedPaise + a.wastedPaise);
+        final byConsumed = (b.usedPaise + b.wastedPaise).compareTo(
+          a.usedPaise + a.wastedPaise,
+        );
         if (byConsumed != 0) return byConsumed;
         return a.name.compareTo(b.name);
       });
 
-    final categories = categorySpend.entries
-        .where((e) => e.value > 0)
-        .map((e) => CategorySpend(e.key, e.value))
-        .toList()
-      ..sort((a, b) => b.paise.compareTo(a.paise));
+    final categories =
+        categorySpend.entries
+            .where((e) => e.value > 0)
+            .map((e) => CategorySpend(e.key, e.value))
+            .toList()
+          ..sort((a, b) => b.paise.compareTo(a.paise));
 
     return MonthlyReport(
       month: start,

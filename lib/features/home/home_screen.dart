@@ -1,4 +1,3 @@
-// feature: new-layout
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,14 +8,14 @@ import 'pantry_tab.dart';
 import 'today_tab.dart';
 
 /// Three tabs: Today · Pantry · Shop.
-class NewLayoutHome extends ConsumerStatefulWidget {
-  const NewLayoutHome({super.key});
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key});
 
   @override
-  ConsumerState<NewLayoutHome> createState() => _NewLayoutHomeState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _NewLayoutHomeState extends ConsumerState<NewLayoutHome> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _index = 0;
 
   @override
@@ -39,7 +38,7 @@ class _NewLayoutHomeState extends ConsumerState<NewLayoutHome> {
             onOpenPantry: () => setState(() => _index = 1),
           ),
           const PantryTab(),
-          const ReorderScreen(compact: true),
+          const ReorderScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
