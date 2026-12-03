@@ -385,7 +385,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
         !_importBannerDismissed &&
         (_sentToStore || _tickedIds.isNotEmpty);
 
-    // A photo of the list is no use on stores that take pasted text.
+    // A photo of the list is only used by stores that search by photo.
     final photoDisabled = canFindItems && !store.usesListPhoto;
 
     Widget link(
@@ -489,4 +489,4 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
 }
 
 String _photoDisabledReason(GroceryStore store) =>
-    'Not used by ${store.label}: it takes the list as pasted text';
+    'Not used by ${store.label}: photo upload is for BigBasket';

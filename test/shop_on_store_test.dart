@@ -264,7 +264,7 @@ void main() {
       expect(find.textContaining('BigBasket app not found'), findsOneWidget);
     });
 
-    testWidgets('Shop tab: Photo link disabled for BigBasket only', (
+    testWidgets('Shop tab: Photo link enabled for BigBasket only', (
       tester,
     ) async {
       TextButton photo() => tester.widget<TextButton>(
@@ -274,16 +274,14 @@ void main() {
         ),
       );
       await pump(tester);
-      expect(photo().onPressed, isNotNull);
-
-      await pickBigBasket(tester);
       expect(photo().onPressed, isNull);
       expect(
-        find.byTooltip(
-          'Not used by BigBasket: it takes the list as pasted text',
-        ),
+        find.byTooltip('Not used by Blinkit: photo upload is for BigBasket'),
         findsOneWidget,
       );
+
+      await pickBigBasket(tester);
+      expect(photo().onPressed, isNotNull);
       expect(
         tester
             .widget<TextButton>(
