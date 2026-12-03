@@ -13,7 +13,6 @@ class _FakeReminders extends ReminderService {
   bool allowed = false;
   int requests = 0;
   int openedSettings = 0;
-  int tests = 0;
 
   @override
   Future<void> rescheduleAll() async {}
@@ -27,8 +26,6 @@ class _FakeReminders extends ReminderService {
 
   @override
   Future<void> openSystemSettings() async => openedSettings++;
-  @override
-  Future<void> sendTest() async => tests++;
 }
 
 void main() {
@@ -64,10 +61,6 @@ void main() {
     await settle();
     expect(fake.requests, 1);
     expect(fake.openedSettings, 1);
-
-    await tester.tap(find.text('Send test reminder'));
-    await settle();
-    expect(fake.tests, 1);
 
     fake.allowed = true;
     container.invalidate(notificationsAllowedProvider);

@@ -104,28 +104,6 @@ class ReminderService {
     } catch (_) {}
   }
 
-  /// Shows a reminder right now, listing what needs using soon.
-  Future<void> sendTest() async {
-    if (!_isAndroid) return;
-    await initialize();
-    final now = DateTime.now();
-    final today = NotificationScheduleBuilder.build(
-      activeBatches: await _repository.getActiveBatchesForReminders(),
-      now: DateTime(now.year, now.month, now.day),
-      reminderHour: 23,
-      reminderMinute: 59,
-      days: 1,
-    );
-    await _plugin.show(
-      id: 999,
-      title: 'Pantry reminder (test)',
-      body: today.isNotEmpty
-          ? today.first.body
-          : 'Reminders are working. Nothing needs using soon right now.',
-      notificationDetails: _details,
-    );
-  }
-
   /// Cancels all scheduled reminders and schedules a one-shot notification
   /// for each of the next 30 days that has items to use soon.
   Future<void> rescheduleAll() async {

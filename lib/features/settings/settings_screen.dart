@@ -85,29 +85,6 @@ class SettingsScreen extends ConsumerWidget {
                   }
                 },
               ),
-              ListTile(
-                enabled: settings.notificationsEnabled,
-                title: const Text('Send test reminder'),
-                subtitle: const Text('Shows a reminder now'),
-                trailing: const Icon(Icons.notifications_active_outlined),
-                onTap: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  final reminders = ref.read(reminderServiceProvider);
-                  if (!await reminders.notificationsAllowed()) {
-                    await reminders.requestPermission();
-                    ref.invalidate(notificationsAllowedProvider);
-                  }
-                  try {
-                    await reminders.sendTest();
-                  } catch (_) {
-                    messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text("Couldn't show a notification."),
-                      ),
-                    );
-                  }
-                },
-              ),
               // feature: shop-on-store
               const Divider(),
               SwitchListTile(
