@@ -18,135 +18,121 @@ class _FakeReminderService extends ReminderService {
 }
 
 void main() {
-  testWidgets(
-    'ReviewScreen parses invoice fixture, remembers pack-size edit, saves, and detects duplicate',
-    (tester) async {
-      final invoiceText = File('test/fixtures/blinkit_invoice_4147929743.txt')
-          .readAsStringSync();
-      final catalogJson = File('assets/catalog.json').readAsStringSync();
-      final catalog = PantryCatalog.fromJsonString(catalogJson);
-      final db = AppDatabase.forTesting(NativeDatabase.memory());
+  testWidgets('ReviewScreen parses invoice fixture, remembers pack-size edit, saves, and detects duplicate', (tester) async {
+    final invoiceText = File(
+      'test/fixtures/blinkit_invoice_4147929743.txt',
+    ).readAsStringSync();
+    final catalogJson = File('assets/catalog.json').readAsStringSync();
+    final catalog = PantryCatalog.fromJsonString(catalogJson);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            databaseProvider.overrideWithValue(db),
-            catalogProvider.overrideWith((_) async => catalog),
-            reminderServiceProvider.overrideWith(
-              (ref) => _FakeReminderService(ref.watch(repositoryProvider)),
-            ),
-          ],
-          child: MaterialApp(
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              ReviewScreen(extractedText: invoiceText),
-                        ),
-                      );
-                    },
-                    child: const Text('Open Review'),
-                  ),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          catalogProvider.overrideWith((_) async => catalog),
+          reminderServiceProvider.overrideWith(
+            (ref) => _FakeReminderService(ref.watch(repositoryProvider)),
+          ),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            ReviewScreen(extractedText: invoiceText),
+                      ),
+                    );
+                  },
+                  child: const Text('Open Review'),
                 ),
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      await tester.tap(find.text('Open Review'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Open Review'));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Order #4147929743'), findsOneWidget);
-      expect(find.text('16 units'), findsOneWidget);
-      expect(find.text('₹925'), findsOneWidget);
-      expect(find.text('Nov 26, 2026'), findsOneWidget);
-      expect(find.text('New Chandramukhi Potato'), findsOneWidget);
+    expect(find.text('Order #4147929743'), findsOneWidget);
+    expect(find.text('16 units'), findsOneWidget);
+    expect(find.text('₹925'), findsOneWidget);
+    expect(find.text('Nov 26, 2026'), findsOneWidget);
+    expect(find.text('New Chandramukhi Potato'), findsOneWidget);
 
-      // Edit first item's pack size and verify "Remember for ..." appears
-      final packField = find.widgetWithText(TextField, '1').first;
-      await tester.enterText(packField, '2');
-      await tester.pump();
-      expect(find.text('Remember for New Chandramukhi Potato'), findsOneWidget);
+    // Edit first item's pack size and verify "Remember for ..." appears
+    final packField = find.widgetWithText(TextField, '1').first;
+    await tester.enterText(packField, '2');
+    await tester.pump();
+    expect(find.text('Remember for New Chandramukhi Potato'), findsOneWidget);
 
-      // Save
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
+    // Save
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Saved 15 items to Pantry.'), findsOneWidget);
-      expect(find.text('Open Review'), findsOneWidget);
+    expect(find.text('Saved 15 items to Pantry.'), findsOneWidget);
+    expect(find.text('Open Review'), findsOneWidget);
 
-      // Re-open the same invoice -> duplicate banner with Open order / Cancel
-      await tester.tap(find.text('Open Review'));
-      await tester.pumpAndSettle();
+    // Re-open the same invoice -> duplicate banner with Open order / Cancel
+    await tester.tap(find.text('Open Review'));
+    await tester.pumpAndSettle();
 
-      expect(find.textContaining('Already imported on'), findsOneWidget);
-      expect(find.text('Open order'), findsOneWidget);
+    expect(find.textContaining('Already imported on'), findsOneWidget);
+    expect(find.text('Open order'), findsOneWidget);
 
-      await db.close();
-    },
-  );
+    await db.close();
+  });
 
-  testWidgets(
-    'ReviewScreen shows self-check banner when invoice units mismatch',
-    (tester) async {
-      var invoiceText = File('test/fixtures/blinkit_invoice_4147929743.txt')
-          .readAsStringSync();
-      invoiceText = invoiceText.replaceFirst('(HSN-07011000)', '');
+  testWidgets('ReviewScreen shows self-check banner when invoice units mismatch', (tester) async {
+    var invoiceText = File(
+      'test/fixtures/blinkit_invoice_4147929743.txt',
+    ).readAsStringSync();
+    invoiceText = invoiceText.replaceFirst('(HSN-07011000)', '');
 
-      final catalogJson = File('assets/catalog.json').readAsStringSync();
-      final catalog = PantryCatalog.fromJsonString(catalogJson);
-      final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final catalogJson = File('assets/catalog.json').readAsStringSync();
+    final catalog = PantryCatalog.fromJsonString(catalogJson);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            databaseProvider.overrideWithValue(db),
-            catalogProvider.overrideWith((_) async => catalog),
-            reminderServiceProvider.overrideWith(
-              (ref) => _FakeReminderService(ref.watch(repositoryProvider)),
-            ),
-          ],
-          child: MaterialApp(home: ReviewScreen(extractedText: invoiceText)),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          catalogProvider.overrideWith((_) async => catalog),
+          reminderServiceProvider.overrideWith(
+            (ref) => _FakeReminderService(ref.watch(repositoryProvider)),
+          ),
+        ],
+        child: MaterialApp(
+          home: ReviewScreen(extractedText: invoiceText),
         ),
-      );
+      ),
+    );
 
-      await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
 
-      expect(
-        find.text(
-          'Invoice C373351T27088138: read 14 of 15 units. Add the rest manually.',
-        ),
-        findsOneWidget,
-      );
+    expect(
+      find.text(
+        'Invoice C373351T27088138: read 14 of 15 units. Add the rest manually.',
+      ),
+      findsOneWidget,
+    );
 
-      await db.close();
-    },
-  );
+    await db.close();
+  });
 
-  testWidgets('ReviewScreen shows the store for Zepto and Instamart invoices', (
-    tester,
-  ) async {
+  testWidgets('ReviewScreen shows the store for Zepto and Instamart invoices', (tester) async {
     final catalog = PantryCatalog.fromJsonString(
       File('assets/catalog.json').readAsStringSync(),
     );
     for (final (file, store, order, total) in [
-      (
-        'zepto_invoice_9A25AKSPC62713',
-        'Zepto',
-        'Order #9A25AKSPC62713',
-        '₹4238.26',
-      ),
-      (
-        'instamart_invoice_248464074982005',
-        'Instamart',
-        'Order #248464074982005',
-        '₹153.62',
-      ),
+      ('zepto_invoice_9A25AKSPC62713', 'Zepto', 'Order #9A25AKSPC62713', '₹4238.26'),
+      ('instamart_invoice_248464074982005', 'Instamart', 'Order #248464074982005', '₹153.62'),
     ]) {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       await tester.pumpWidget(
@@ -161,7 +147,8 @@ void main() {
           ],
           child: MaterialApp(
             home: ReviewScreen(
-              extractedText: File('test/fixtures/$file.txt').readAsStringSync(),
+              extractedText:
+                  File('test/fixtures/$file.txt').readAsStringSync(),
             ),
           ),
         ),

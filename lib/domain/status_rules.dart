@@ -1,6 +1,10 @@
 import 'dart:math' as math;
 
-enum ExpiryStatus { expired, useSoon, fresh }
+enum ExpiryStatus {
+  expired,
+  useSoon,
+  fresh,
+}
 
 /// Pure functions for computing days remaining and expiry status.
 class StatusRules {

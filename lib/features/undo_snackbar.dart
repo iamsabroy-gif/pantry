@@ -11,9 +11,9 @@ import 'providers.dart';
 /// gone (moved to Finished, popped) by the time the action completes.
 class StockActions {
   StockActions(BuildContext context, WidgetRef ref)
-    : _messenger = ScaffoldMessenger.of(context),
-      repository = ref.read(repositoryProvider),
-      _reminders = ref.read(reminderServiceProvider);
+      : _messenger = ScaffoldMessenger.of(context),
+        repository = ref.read(repositoryProvider),
+        _reminders = ref.read(reminderServiceProvider);
 
   final ScaffoldMessengerState _messenger;
   final PantryRepository repository;

@@ -67,21 +67,21 @@ class CatalogMatch {
 /// using whole-word / whole-phrase boundaries on the normalized match key.
 class PantryCatalog {
   PantryCatalog(List<CatalogRule> rules)
-    : _compiled = rules
-          .map(
-            (rule) => (
-              rule: rule,
-              patterns: rule.keywords
-                  .map(
-                    (kw) => RegExp(
-                      r'\b' + RegExp.escape(kw.trim()) + r'\b',
-                      caseSensitive: false,
-                    ),
-                  )
-                  .toList(),
-            ),
-          )
-          .toList();
+      : _compiled = rules
+            .map(
+              (rule) => (
+                rule: rule,
+                patterns: rule.keywords
+                    .map(
+                      (kw) => RegExp(
+                        r'\b' + RegExp.escape(kw.trim()) + r'\b',
+                        caseSensitive: false,
+                      ),
+                    )
+                    .toList(),
+              ),
+            )
+            .toList();
 
   factory PantryCatalog.fromJsonString(String jsonStr) {
     final raw = json.decode(jsonStr) as List<dynamic>;

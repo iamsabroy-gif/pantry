@@ -56,9 +56,8 @@ class OrdersScreen extends ConsumerWidget {
                 margin: EdgeInsets.zero,
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .primaryContainer,
+                    backgroundColor:
+                        Theme.of(context).colorScheme.primaryContainer,
                     child: Icon(
                       Icons.receipt_long,
                       color: Theme.of(context).colorScheme.onPrimaryContainer,
@@ -72,7 +71,9 @@ class OrdersScreen extends ConsumerWidget {
                   trailing: totalText.isNotEmpty
                       ? Text(
                           totalText,
-                          style: Theme.of(context).textTheme.titleMedium
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
                               ?.copyWith(fontWeight: FontWeight.bold),
                         )
                       : const Icon(Icons.chevron_right),

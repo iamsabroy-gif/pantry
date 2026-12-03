@@ -20,7 +20,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   DateTime _month = MonthlyStats.monthStart(DateTime.now());
   _ItemFilter _filter = _ItemFilter.all;
 
-  bool get _isCurrentMonth => _month == MonthlyStats.monthStart(DateTime.now());
+  bool get _isCurrentMonth =>
+      _month == MonthlyStats.monthStart(DateTime.now());
 
   void _shift(int months) {
     setState(() {
@@ -89,7 +90,9 @@ class _MonthPicker extends StatelessWidget {
             child: Text(
               DateFormat.yMMMM().format(month),
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
@@ -133,12 +136,12 @@ class _ReportView extends StatelessWidget {
   final ValueChanged<_ItemFilter> onFilter;
 
   bool _matches(ItemMonthStats i) => switch (filter) {
-    _ItemFilter.all => true,
-    _ItemFilter.wasted => i.status == ConsumptionStatus.wasted,
-    _ItemFilter.inUse => i.status == ConsumptionStatus.inUse,
-    _ItemFilter.finished => i.status == ConsumptionStatus.finished,
-    _ItemFilter.unused => i.status == ConsumptionStatus.unused,
-  };
+        _ItemFilter.all => true,
+        _ItemFilter.wasted => i.status == ConsumptionStatus.wasted,
+        _ItemFilter.inUse => i.status == ConsumptionStatus.inUse,
+        _ItemFilter.finished => i.status == ConsumptionStatus.finished,
+        _ItemFilter.unused => i.status == ConsumptionStatus.unused,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +186,9 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: Theme.of(context).textTheme.titleSmall
+      style: Theme.of(context)
+          .textTheme
+          .titleSmall
           ?.copyWith(fontWeight: FontWeight.w700),
     );
   }
@@ -233,9 +238,7 @@ class _SummaryGrid extends StatelessWidget {
       _StatTile(
         label: 'Wasted',
         value: PantryUnits.formatPaise(report.wastedPaise),
-        note: waste == null
-            ? 'Nothing used yet'
-            : '${_percent(waste)} of used value',
+        note: waste == null ? 'Nothing used yet' : '${_percent(waste)} of used value',
         valueColor: report.wastedPaise > 0 ? scheme.error : null,
       ),
     ];
@@ -247,7 +250,9 @@ class _SummaryGrid extends StatelessWidget {
         return Wrap(
           spacing: gap,
           runSpacing: gap,
-          children: [for (final t in tiles) SizedBox(width: width, child: t)],
+          children: [
+            for (final t in tiles) SizedBox(width: width, child: t),
+          ],
         );
       },
     );
@@ -391,16 +396,16 @@ class _StatusFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String label(_ItemFilter f) => switch (f) {
-      _ItemFilter.all => 'All ${report.items.length}',
-      _ItemFilter.wasted =>
-        'Wasted ${report.countWithStatus(ConsumptionStatus.wasted)}',
-      _ItemFilter.inUse =>
-        'In use ${report.countWithStatus(ConsumptionStatus.inUse)}',
-      _ItemFilter.finished =>
-        'Finished ${report.countWithStatus(ConsumptionStatus.finished)}',
-      _ItemFilter.unused =>
-        'Not used ${report.countWithStatus(ConsumptionStatus.unused)}',
-    };
+          _ItemFilter.all => 'All ${report.items.length}',
+          _ItemFilter.wasted =>
+            'Wasted ${report.countWithStatus(ConsumptionStatus.wasted)}',
+          _ItemFilter.inUse =>
+            'In use ${report.countWithStatus(ConsumptionStatus.inUse)}',
+          _ItemFilter.finished =>
+            'Finished ${report.countWithStatus(ConsumptionStatus.finished)}',
+          _ItemFilter.unused =>
+            'Not used ${report.countWithStatus(ConsumptionStatus.unused)}',
+        };
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -432,25 +437,25 @@ class _ItemTile extends StatelessWidget {
     final scheme = theme.colorScheme;
     final (statusText, statusColor, statusBg) = switch (item.status) {
       ConsumptionStatus.wasted => (
-        'Wasted',
-        scheme.onErrorContainer,
-        scheme.errorContainer,
-      ),
+          'Wasted',
+          scheme.onErrorContainer,
+          scheme.errorContainer,
+        ),
       ConsumptionStatus.finished => (
-        'Finished',
-        scheme.onPrimaryContainer,
-        scheme.primaryContainer,
-      ),
+          'Finished',
+          scheme.onPrimaryContainer,
+          scheme.primaryContainer,
+        ),
       ConsumptionStatus.inUse => (
-        'In use',
-        scheme.onSecondaryContainer,
-        scheme.secondaryContainer,
-      ),
+          'In use',
+          scheme.onSecondaryContainer,
+          scheme.secondaryContainer,
+        ),
       ConsumptionStatus.unused => (
-        'Not used',
-        scheme.onSurfaceVariant,
-        scheme.surfaceContainerHighest,
-      ),
+          'Not used',
+          scheme.onSurfaceVariant,
+          scheme.surfaceContainerHighest,
+        ),
     };
 
     String qty(double v) => PantryUnits.formatQuantity(v, item.unit);
@@ -477,10 +482,8 @@ class _ItemTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: statusBg,
                     borderRadius: BorderRadius.circular(10),
@@ -555,7 +558,10 @@ class _Fact extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        Text(value, style: theme.textTheme.bodyMedium?.copyWith(color: color)),
+        Text(
+          value,
+          style: theme.textTheme.bodyMedium?.copyWith(color: color),
+        ),
       ],
     );
   }

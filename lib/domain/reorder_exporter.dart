@@ -28,7 +28,10 @@ class ReorderExporter {
   /// Produces the export lines:
   /// - Header: `Pantry re-order, yyyy-MM-dd`
   /// - One item per line for unticked items: `<name> × <packs>`
-  static List<String> toLines(List<ReorderItemInput> items, {DateTime? date}) {
+  static List<String> toLines(
+    List<ReorderItemInput> items, {
+    DateTime? date,
+  }) {
     final unticked = items.where((i) => !i.isTicked).toList();
     if (unticked.isEmpty) return const [];
 

@@ -35,29 +35,24 @@ void main() {
   testWidgets('Settings warns when notifications are blocked', (tester) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     late _FakeReminders fake;
-    final container = ProviderContainer(
-      overrides: [
-        databaseProvider.overrideWithValue(db),
-        reminderServiceProvider.overrideWith(
-          (ref) => fake = _FakeReminders(ref.watch(repositoryProvider)),
-        ),
-      ],
-    );
+    final container = ProviderContainer(overrides: [
+      databaseProvider.overrideWithValue(db),
+      reminderServiceProvider.overrideWith(
+        (ref) => fake = _FakeReminders(ref.watch(repositoryProvider)),
+      ),
+    ]);
     addTearDown(() async {
       container.dispose();
       await db.close();
     });
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(home: SettingsScreen()),
-      ),
-    );
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(home: SettingsScreen()),
+    ));
     Future<void> settle() async {
       for (var i = 0; i < 5; i++) {
         await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
         await tester.pump(const Duration(milliseconds: 100));
       }
     }

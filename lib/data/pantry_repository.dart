@@ -51,15 +51,20 @@ class OrderImportCheck {
 }
 
 class OrderBatchItem {
-  const OrderBatchItem({required this.batch, required this.product});
+  const OrderBatchItem({
+    required this.batch,
+    required this.product,
+  });
 
   final StockBatch batch;
   final Product product;
 }
 
 class ProductWithBatches {
-  ProductWithBatches({required this.product, required List<StockBatch> batches})
-    : batches = List.unmodifiable(batches);
+  ProductWithBatches({
+    required this.product,
+    required List<StockBatch> batches,
+  }) : batches = List.unmodifiable(batches);
 
   final Product product;
   final List<StockBatch> batches;
@@ -73,8 +78,8 @@ class ProductWithBatches {
   List<StockBatch> get closedBatches {
     final closed = batches.where((b) => b.state != 'active').toList();
     closed.sort(
-      (a, b) =>
-          (b.closedAt ?? b.purchasedAt).compareTo(a.closedAt ?? a.purchasedAt),
+      (a, b) => (b.closedAt ?? b.purchasedAt)
+          .compareTo(a.closedAt ?? a.purchasedAt),
     );
     return closed;
   }
@@ -148,8 +153,8 @@ class ProductWithBatches {
 /// What a stock action changed, so it can be undone.
 class StockChange {
   StockChange({List<StockBatch>? before, List<String>? eventIds})
-    : before = before ?? [],
-      eventIds = eventIds ?? [];
+      : before = before ?? [],
+        eventIds = eventIds ?? [];
 
   /// Batch rows as they were before the action.
   final List<StockBatch> before;
@@ -171,25 +176,24 @@ class PantryRepository {
     required String matchKey,
   }) async {
     if (upc != null && upc.trim().isNotEmpty) {
-      final byUpc = await (_db.select(
-        _db.products,
-      )..where((p) => p.upc.equals(upc.trim()))).getSingleOrNull();
+      final byUpc = await (_db.select(_db.products)
+            ..where((p) => p.upc.equals(upc.trim())))
+          .getSingleOrNull();
       if (byUpc != null) return byUpc;
     }
 
-    return (_db.select(
-      _db.products,
-    )..where((p) => p.matchKey.equals(matchKey))).getSingleOrNull();
+    return (_db.select(_db.products)
+          ..where((p) => p.matchKey.equals(matchKey)))
+        .getSingleOrNull();
   }
 
   Future<OrderImportCheck> checkOrderImport(
     String externalOrderId,
     List<String> incomingInvoiceNumbers,
   ) async {
-    final existing =
-        await (_db.select(_db.orders)
-              ..where((o) => o.externalOrderId.equals(externalOrderId)))
-            .getSingleOrNull();
+    final existing = await (_db.select(_db.orders)
+          ..where((o) => o.externalOrderId.equals(externalOrderId)))
+        .getSingleOrNull();
 
     if (existing == null) {
       return OrderImportCheck(
@@ -233,9 +237,9 @@ class PantryRepository {
 
       if (appendToOrderId != null) {
         orderId = appendToOrderId;
-        final existing = await (_db.select(
-          _db.orders,
-        )..where((o) => o.id.equals(orderId))).getSingle();
+        final existing = await (_db.select(_db.orders)
+              ..where((o) => o.id.equals(orderId)))
+            .getSingle();
 
         final mergedInv = <String>{
           ...existing.invoiceNumbers
@@ -249,9 +253,7 @@ class PantryRepository {
         final nextTotal =
             (existing.totalAmountPaise ?? 0) + (totalAmountPaise ?? 0);
 
-        await (_db.update(
-          _db.orders,
-        )..where((o) => o.id.equals(orderId))).write(
+        await (_db.update(_db.orders)..where((o) => o.id.equals(orderId))).write(
           OrdersCompanion(
             invoiceNumbers: Value(mergedInv),
             itemUnits: Value(nextUnits),
@@ -260,9 +262,7 @@ class PantryRepository {
         );
       } else {
         orderId = _uuid.v4();
-        await _db
-            .into(_db.orders)
-            .insert(
+        await _db.into(_db.orders).insert(
               OrdersCompanion.insert(
                 id: orderId,
                 source: source,
@@ -284,9 +284,7 @@ class PantryRepository {
         );
         final qty = item.totalQuantity;
 
-        await _db
-            .into(_db.stockBatches)
-            .insert(
+        await _db.into(_db.stockBatches).insert(
               StockBatchesCompanion.insert(
                 id: _uuid.v4(),
                 productId: product.id,
@@ -321,9 +319,7 @@ class PantryRepository {
       final qty = item.totalQuantity;
 
       final batchId = _uuid.v4();
-      await _db
-          .into(_db.stockBatches)
-          .insert(
+      await _db.into(_db.stockBatches).insert(
             StockBatchesCompanion.insert(
               id: batchId,
               productId: product.id,
@@ -352,43 +348,35 @@ class PantryRepository {
 
     if (existing != null) {
       final needsUpc =
-          upc != null &&
-          upc.isNotEmpty &&
-          (existing.upc == null || existing.upc!.isEmpty);
+          upc != null && upc.isNotEmpty && (existing.upc == null || existing.upc!.isEmpty);
       final needsNameUpdate =
-          upc != null &&
-          upc.isNotEmpty &&
-          normalized.displayName != existing.name;
+          upc != null && upc.isNotEmpty && normalized.displayName != existing.name;
       final needsPackUpdate = item.rememberPackSize;
 
       if (needsUpc || needsNameUpdate || needsPackUpdate) {
-        await (_db.update(
-          _db.products,
-        )..where((p) => p.id.equals(existing.id))).write(
+        await (_db.update(_db.products)
+              ..where((p) => p.id.equals(existing.id)))
+            .write(
           ProductsCompanion(
             upc: needsUpc ? Value(upc) : const Value.absent(),
             name: needsNameUpdate
                 ? Value(normalized.displayName)
                 : const Value.absent(),
-            defaultQty: needsPackUpdate
-                ? Value(item.packSize)
-                : const Value.absent(),
-            defaultUnit: needsPackUpdate
-                ? Value(item.unit)
-                : const Value.absent(),
+            defaultQty:
+                needsPackUpdate ? Value(item.packSize) : const Value.absent(),
+            defaultUnit:
+                needsPackUpdate ? Value(item.unit) : const Value.absent(),
           ),
         );
-        return (_db.select(
-          _db.products,
-        )..where((p) => p.id.equals(existing.id))).getSingle();
+        return (_db.select(_db.products)
+              ..where((p) => p.id.equals(existing.id)))
+            .getSingle();
       }
       return existing;
     }
 
     final id = _uuid.v4();
-    await _db
-        .into(_db.products)
-        .insert(
+    await _db.into(_db.products).insert(
           ProductsCompanion.insert(
             id: id,
             upc: Value(upc != null && upc.isNotEmpty ? upc : null),
@@ -402,9 +390,8 @@ class PantryRepository {
             defaultUnit: item.unit,
           ),
         );
-    return (_db.select(
-      _db.products,
-    )..where((p) => p.id.equals(id))).getSingle();
+    return (_db.select(_db.products)..where((p) => p.id.equals(id)))
+        .getSingle();
   }
 
   Future<StockChange> consumeProductFifo(
@@ -418,14 +405,12 @@ class PantryRepository {
     final closeTime = now ?? DateTime.now();
 
     await _db.transaction(() async {
-      final active =
-          await (_db.select(_db.stockBatches)
-                ..where(
-                  (b) =>
-                      b.productId.equals(productId) & b.state.equals('active'),
-                )
-                ..orderBy([(b) => OrderingTerm.asc(b.expiresAt)]))
-              .get();
+      final active = await (_db.select(_db.stockBatches)
+            ..where(
+              (b) => b.productId.equals(productId) & b.state.equals('active'),
+            )
+            ..orderBy([(b) => OrderingTerm.asc(b.expiresAt)]))
+          .get();
 
       var remainingToConsume = amount;
 
@@ -447,16 +432,11 @@ class PantryRepository {
           )!;
           remainingToConsume -= consumedInAmountUnit;
           change.before.add(batch);
-          await _logConsumption(
-            batch,
-            'used',
-            batch.remaining,
-            closeTime,
-            change: change,
-          );
-          await (_db.update(
-            _db.stockBatches,
-          )..where((b) => b.id.equals(batch.id))).write(
+          await _logConsumption(batch, 'used', batch.remaining, closeTime,
+              change: change);
+          await (_db.update(_db.stockBatches)
+                ..where((b) => b.id.equals(batch.id)))
+              .write(
             StockBatchesCompanion(
               remaining: const Value(0),
               state: const Value('used'),
@@ -467,16 +447,13 @@ class PantryRepository {
           final nextRemaining = batch.remaining - converted;
           remainingToConsume = 0;
           change.before.add(batch);
-          await _logConsumption(
-            batch,
-            'used',
-            converted,
-            closeTime,
-            change: change,
-          );
+          await _logConsumption(batch, 'used', converted, closeTime,
+              change: change);
           await (_db.update(_db.stockBatches)
                 ..where((b) => b.id.equals(batch.id)))
-              .write(StockBatchesCompanion(remaining: Value(nextRemaining)));
+              .write(
+            StockBatchesCompanion(remaining: Value(nextRemaining)),
+          );
         }
       }
     });
@@ -491,31 +468,27 @@ class PantryRepository {
     final closeTime = now ?? DateTime.now();
     final change = StockChange();
     await _db.transaction(() async {
-      final active =
-          await (_db.select(_db.stockBatches)..where(
-                (b) => b.productId.equals(productId) & b.state.equals('active'),
-              ))
-              .get();
+      final active = await (_db.select(_db.stockBatches)
+            ..where(
+              (b) => b.productId.equals(productId) & b.state.equals('active'),
+            ))
+          .get();
       change.before.addAll(active);
       for (final batch in active) {
-        await _logConsumption(
-          batch,
-          state,
-          batch.remaining,
-          closeTime,
-          change: change,
-        );
+        await _logConsumption(batch, state, batch.remaining, closeTime,
+            change: change);
       }
-      await (_db.update(_db.stockBatches)..where(
-            (b) => b.productId.equals(productId) & b.state.equals('active'),
-          ))
+      await (_db.update(_db.stockBatches)
+            ..where(
+              (b) => b.productId.equals(productId) & b.state.equals('active'),
+            ))
           .write(
-            StockBatchesCompanion(
-              remaining: const Value(0),
-              state: Value(state),
-              closedAt: Value(closeTime),
-            ),
-          );
+        StockBatchesCompanion(
+          remaining: const Value(0),
+          state: Value(state),
+          closedAt: Value(closeTime),
+        ),
+      );
     });
     return change;
   }
@@ -528,22 +501,16 @@ class PantryRepository {
     final closeTime = now ?? DateTime.now();
     final change = StockChange();
     await _db.transaction(() async {
-      final batch = await (_db.select(
-        _db.stockBatches,
-      )..where((b) => b.id.equals(batchId))).getSingleOrNull();
+      final batch = await (_db.select(_db.stockBatches)
+            ..where((b) => b.id.equals(batchId)))
+          .getSingleOrNull();
       if (batch != null) change.before.add(batch);
       if (batch != null && batch.state == 'active') {
-        await _logConsumption(
-          batch,
-          state,
-          batch.remaining,
-          closeTime,
-          change: change,
-        );
+        await _logConsumption(batch, state, batch.remaining, closeTime,
+            change: change);
       }
-      await (_db.update(
-        _db.stockBatches,
-      )..where((b) => b.id.equals(batchId))).write(
+      await (_db.update(_db.stockBatches)..where((b) => b.id.equals(batchId)))
+          .write(
         StockBatchesCompanion(
           remaining: const Value(0),
           state: Value(state),
@@ -559,9 +526,9 @@ class PantryRepository {
     if (change.isEmpty) return;
     await _db.transaction(() async {
       if (change.eventIds.isNotEmpty) {
-        await (_db.delete(
-          _db.consumptionEvents,
-        )..where((e) => e.id.isIn(change.eventIds))).go();
+        await (_db.delete(_db.consumptionEvents)
+              ..where((e) => e.id.isIn(change.eventIds)))
+            .go();
       }
       for (final batch in change.before) {
         await _db.update(_db.stockBatches).replace(batch);
@@ -584,9 +551,7 @@ class PantryRepository {
         : null;
     final id = _uuid.v4();
     change?.eventIds.add(id);
-    await _db
-        .into(_db.consumptionEvents)
-        .insert(
+    await _db.into(_db.consumptionEvents).insert(
           ConsumptionEventsCompanion.insert(
             id: id,
             productId: batch.productId,
@@ -609,9 +574,9 @@ class PantryRepository {
   }) async {
     final change = StockChange();
     await _db.transaction(() async {
-      final batch = await (_db.select(
-        _db.stockBatches,
-      )..where((b) => b.id.equals(batchId))).getSingleOrNull();
+      final batch = await (_db.select(_db.stockBatches)
+            ..where((b) => b.id.equals(batchId)))
+          .getSingleOrNull();
       if (batch != null) change.before.add(batch);
       if (remaining != null) {
         // A lower remaining amount means some was used; a higher one is a
@@ -628,13 +593,11 @@ class PantryRepository {
           );
         }
       }
-      await (_db.update(
-        _db.stockBatches,
-      )..where((b) => b.id.equals(batchId))).write(
+      await (_db.update(_db.stockBatches)..where((b) => b.id.equals(batchId)))
+          .write(
         StockBatchesCompanion(
-          remaining: remaining != null
-              ? Value(remaining)
-              : const Value.absent(),
+          remaining:
+              remaining != null ? Value(remaining) : const Value.absent(),
           unit: unit != null ? Value(unit) : const Value.absent(),
           expiresAt: expiresAt != null
               ? Value(StatusRules.localMidnight(expiresAt))
@@ -654,21 +617,20 @@ class PantryRepository {
     String? category,
     String? storage,
   }) async {
-    await (_db.update(
-      _db.products,
-    )..where((p) => p.id.equals(productId))).write(
+    await (_db.update(_db.products)..where((p) => p.id.equals(productId)))
+        .write(
       ProductsCompanion(
         shelfLifeDays: shelfLifeDays != null
             ? Value(shelfLifeDays)
             : const Value.absent(),
-        isStaple: isStaple != null ? Value(isStaple) : const Value.absent(),
-        defaultQty: defaultQty != null
-            ? Value(defaultQty)
-            : const Value.absent(),
-        defaultUnit: defaultUnit != null
-            ? Value(defaultUnit)
-            : const Value.absent(),
-        category: category != null ? Value(category) : const Value.absent(),
+        isStaple:
+            isStaple != null ? Value(isStaple) : const Value.absent(),
+        defaultQty:
+            defaultQty != null ? Value(defaultQty) : const Value.absent(),
+        defaultUnit:
+            defaultUnit != null ? Value(defaultUnit) : const Value.absent(),
+        category:
+            category != null ? Value(category) : const Value.absent(),
         storage: storage != null ? Value(storage) : const Value.absent(),
       ),
     );
@@ -679,12 +641,12 @@ class PantryRepository {
       final batchIds = _db.selectOnly(_db.stockBatches)
         ..addColumns([_db.stockBatches.id])
         ..where(_db.stockBatches.orderId.equals(orderId));
-      await (_db.delete(
-        _db.consumptionEvents,
-      )..where((e) => e.batchId.isInQuery(batchIds))).go();
-      await (_db.delete(
-        _db.stockBatches,
-      )..where((b) => b.orderId.equals(orderId))).go();
+      await (_db.delete(_db.consumptionEvents)
+            ..where((e) => e.batchId.isInQuery(batchIds)))
+          .go();
+      await (_db.delete(_db.stockBatches)
+            ..where((b) => b.orderId.equals(orderId)))
+          .go();
       await (_db.delete(_db.orders)..where((o) => o.id.equals(orderId))).go();
     });
   }
@@ -719,13 +681,14 @@ class PantryRepository {
   }
 
   Stream<ProductWithBatches?> watchProduct(String productId) {
-    final query =
-        (_db.select(_db.products)..where((p) => p.id.equals(productId))).join([
-          leftOuterJoin(
-            _db.stockBatches,
-            _db.stockBatches.productId.equalsExp(_db.products.id),
-          ),
-        ]);
+    final query = (_db.select(_db.products)
+          ..where((p) => p.id.equals(productId)))
+        .join([
+      leftOuterJoin(
+        _db.stockBatches,
+        _db.stockBatches.productId.equalsExp(_db.products.id),
+      ),
+    ]);
 
     return query.watch().map((rows) {
       if (rows.isEmpty) return null;
@@ -745,20 +708,20 @@ class PantryRepository {
 
     final products = await _db.select(_db.products).get();
     final batches = await _db.select(_db.stockBatches).get();
-    final events =
-        await (_db.select(_db.consumptionEvents)..where(
-              (e) =>
-                  e.occurredAt.isBiggerOrEqualValue(start) &
-                  e.occurredAt.isSmallerThanValue(end),
-            ))
-            .get();
-    final orders =
-        await (_db.select(_db.orders)..where(
-              (o) =>
-                  o.orderedAt.isBiggerOrEqualValue(start) &
-                  o.orderedAt.isSmallerThanValue(end),
-            ))
-            .get();
+    final events = await (_db.select(_db.consumptionEvents)
+          ..where(
+            (e) =>
+                e.occurredAt.isBiggerOrEqualValue(start) &
+                e.occurredAt.isSmallerThanValue(end),
+          ))
+        .get();
+    final orders = await (_db.select(_db.orders)
+          ..where(
+            (o) =>
+                o.orderedAt.isBiggerOrEqualValue(start) &
+                o.orderedAt.isSmallerThanValue(end),
+          ))
+        .get();
 
     return MonthlyStats.compute(
       month: start,
@@ -817,32 +780,31 @@ class PantryRepository {
   }
 
   Stream<List<Order>> watchOrders() {
-    return (_db.select(
-      _db.orders,
-    )..orderBy([(o) => OrderingTerm.desc(o.orderedAt)])).watch();
+    return (_db.select(_db.orders)
+          ..orderBy([(o) => OrderingTerm.desc(o.orderedAt)]))
+        .watch();
   }
 
   Stream<List<OrderBatchItem>> watchOrderItems(String orderId) {
-    final query =
-        (_db.select(
-          _db.stockBatches,
-        )..where((b) => b.orderId.equals(orderId))).join([
-          innerJoin(
-            _db.products,
-            _db.products.id.equalsExp(_db.stockBatches.productId),
-          ),
-        ]);
+    final query = (_db.select(_db.stockBatches)
+          ..where((b) => b.orderId.equals(orderId)))
+        .join([
+      innerJoin(
+        _db.products,
+        _db.products.id.equalsExp(_db.stockBatches.productId),
+      ),
+    ]);
 
     return query.watch().map(
-      (rows) => rows
-          .map(
-            (r) => OrderBatchItem(
-              batch: r.readTable(_db.stockBatches),
-              product: r.readTable(_db.products),
-            ),
-          )
-          .toList(),
-    );
+          (rows) => rows
+              .map(
+                (r) => OrderBatchItem(
+                  batch: r.readTable(_db.stockBatches),
+                  product: r.readTable(_db.products),
+                ),
+              )
+              .toList(),
+        );
   }
 
   Stream<List<ProductWithBatches>> watchReorderItems({DateTime? now}) {
@@ -854,20 +816,20 @@ class PantryRepository {
         return item.closedBatches.any(
           (b) => (b.closedAt ?? b.purchasedAt).isAfter(cutoff),
         );
-      }).toList()..sort((a, b) => a.product.name.compareTo(b.product.name));
+      }).toList()
+        ..sort((a, b) => a.product.name.compareTo(b.product.name));
     });
   }
 
   Future<List<ReminderBatchInput>> getActiveBatchesForReminders() async {
-    final query =
-        (_db.select(
-          _db.stockBatches,
-        )..where((b) => b.state.equals('active'))).join([
-          innerJoin(
-            _db.products,
-            _db.products.id.equalsExp(_db.stockBatches.productId),
-          ),
-        ]);
+    final query = (_db.select(_db.stockBatches)
+          ..where((b) => b.state.equals('active')))
+        .join([
+      innerJoin(
+        _db.products,
+        _db.products.id.equalsExp(_db.stockBatches.productId),
+      ),
+    ]);
 
     final rows = await query.get();
     return rows.map((row) {
@@ -882,17 +844,16 @@ class PantryRepository {
   }
 
   Future<AppSetting> getSettings() async {
-    final existing = await (_db.select(
-      _db.appSettings,
-    )..where((s) => s.id.equals(1))).getSingleOrNull();
+    final existing = await (_db.select(_db.appSettings)
+          ..where((s) => s.id.equals(1)))
+        .getSingleOrNull();
     if (existing != null) return existing;
 
-    await _db
-        .into(_db.appSettings)
-        .insert(AppSettingsCompanion.insert(id: const Value(1)));
-    return (_db.select(
-      _db.appSettings,
-    )..where((s) => s.id.equals(1))).getSingle();
+    await _db.into(_db.appSettings).insert(
+          AppSettingsCompanion.insert(id: const Value(1)),
+        );
+    return (_db.select(_db.appSettings)..where((s) => s.id.equals(1)))
+        .getSingle();
   }
 
   Stream<AppSetting> watchSettings() {
@@ -920,10 +881,10 @@ class PantryRepository {
         reminderMinute: reminderMinute != null
             ? Value(reminderMinute)
             : const Value.absent(),
-        shopEnabled: shopEnabled != null
-            ? Value(shopEnabled)
-            : const Value.absent(),
-        shopStore: shopStore != null ? Value(shopStore) : const Value.absent(),
+        shopEnabled:
+            shopEnabled != null ? Value(shopEnabled) : const Value.absent(),
+        shopStore:
+            shopStore != null ? Value(shopStore) : const Value.absent(),
       ),
     );
   }

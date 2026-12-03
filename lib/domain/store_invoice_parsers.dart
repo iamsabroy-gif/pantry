@@ -197,8 +197,7 @@ class InstamartInvoiceParser {
     if (blocks.isEmpty) {
       throw const InvoiceParseException('Not an Instamart invoice');
     }
-    final primaryOrderId =
-        _orderId.firstMatch(text)?.group(1) ??
+    final primaryOrderId = _orderId.firstMatch(text)?.group(1) ??
         _feeOrderId.firstMatch(text)?.group(1);
     if (primaryOrderId == null) {
       throw const InvoiceParseException('Not an Instamart invoice');
@@ -208,17 +207,14 @@ class InstamartInvoiceParser {
     // PDFium places the fee invoice's tax summary (with its "Invoice Total")
     // before that invoice's header, so fee totals are matched across the
     // whole text, in order.
-    final feeTotals = _feeInvoiceTotal
-        .allMatches(text)
-        .map((m) => _paiseOf(m)!)
-        .toList();
+    final feeTotals =
+        _feeInvoiceTotal.allMatches(text).map((m) => _paiseOf(m)!).toList();
     var feeIndex = 0;
 
     final invoices = <ParsedInvoice>[];
     var mixed = false;
     for (final block in blocks) {
-      final orderId =
-          _orderId.firstMatch(block.text)?.group(1) ??
+      final orderId = _orderId.firstMatch(block.text)?.group(1) ??
           _feeOrderId.firstMatch(block.text)?.group(1) ??
           primaryOrderId;
       if (orderId != primaryOrderId) {
@@ -241,9 +237,8 @@ class InstamartInvoiceParser {
             orderId: orderId,
             invoiceDate: date,
             lines: const [],
-            summaryTotalPaise: feeIndex < feeTotals.length
-                ? feeTotals[feeIndex++]
-                : null,
+            summaryTotalPaise:
+                feeIndex < feeTotals.length ? feeTotals[feeIndex++] : null,
           ),
         );
         continue;
@@ -284,7 +279,8 @@ class InstamartInvoiceParser {
           orderId: orderId,
           invoiceDate: date,
           lines: lines,
-          summaryTotalPaise: itemsValue == null ? null : itemsValue + handling,
+          summaryTotalPaise:
+              itemsValue == null ? null : itemsValue + handling,
           expectedItemsPaise: itemsValue,
           readItemsPaise: readPaise,
         ),
@@ -298,8 +294,7 @@ class InstamartInvoiceParser {
     return ParsedInvoiceBundle(
       store: InvoiceStore.instamart,
       orderId: primaryOrderId,
-      invoiceDate:
-          (goods.isNotEmpty ? goods.first : invoices.first).invoiceDate,
+      invoiceDate: (goods.isNotEmpty ? goods.first : invoices.first).invoiceDate,
       invoices: invoices,
       hasMixedOrderIds: mixed,
     );
@@ -343,8 +338,8 @@ class ZeptoInvoiceParser {
     final invoices = <ParsedInvoice>[];
     var mixed = false;
     for (final block in blocks) {
-      final orderId =
-          _orderNo.firstMatch(block.text)?.group(1) ?? primaryOrderId;
+      final orderId = _orderNo.firstMatch(block.text)?.group(1) ??
+          primaryOrderId;
       if (orderId != primaryOrderId) {
         mixed = true;
         continue;
@@ -404,8 +399,7 @@ class ZeptoInvoiceParser {
     return ParsedInvoiceBundle(
       store: InvoiceStore.zepto,
       orderId: primaryOrderId,
-      invoiceDate:
-          (goods.isNotEmpty ? goods.first : invoices.first).invoiceDate,
+      invoiceDate: (goods.isNotEmpty ? goods.first : invoices.first).invoiceDate,
       invoices: invoices,
       hasMixedOrderIds: mixed,
     );
