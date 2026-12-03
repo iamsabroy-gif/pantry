@@ -12,8 +12,10 @@ final syncStoreProvider = Provider<SyncStore>(
   (ref) => SyncStore(ref.watch(databaseProvider)),
 );
 
-/// The sign-in server, which also runs family sharing (empty: not set up).
-final familyServerUrlProvider = Provider<String>((ref) => authBaseUrl);
+/// The server for family sharing; empty while online features are off.
+final familyServerUrlProvider = Provider<String>(
+  (ref) => ref.watch(onlineEnabledProvider) ? ref.watch(serverUrlProvider) : '',
+);
 
 final familyApiProvider = Provider<FamilyApi>((ref) {
   final auth = ref.watch(authServiceProvider);
@@ -37,8 +39,11 @@ class FamilyStatus {
     this.pending = 0,
     this.syncing = false,
     this.error,
+    this.online = true,
   });
 
+  /// False while online features are off: no syncing (sharing is paused).
+  final bool online;
   final FamilyInfo? family;
   final DateTime? lastSyncAt;
 
@@ -67,6 +72,7 @@ class FamilyController extends AsyncNotifier<FamilyStatus> {
   @override
   Future<FamilyStatus> build() async {
     final db = ref.watch(databaseProvider);
+    final online = ref.watch(onlineEnabledProvider);
     final sub = db
         .tableUpdates(
           TableUpdateQuery.onAllTables([
@@ -84,15 +90,19 @@ class FamilyController extends AsyncNotifier<FamilyStatus> {
     });
 
     final status = await _read();
+    if (!online) return status;
     _schedule(status.inFamily);
     if (status.inFamily) Future.microtask(() => syncNow(quiet: true));
     return status;
   }
 
+  bool get _online => ref.read(onlineEnabledProvider);
+
   Future<FamilyStatus> _read({String? error, bool syncing = false}) async {
     final store = ref.read(syncStoreProvider);
     final st = await store.state();
     return FamilyStatus(
+      online: _online,
       family: await _sync.currentFamily(),
       lastSyncAt: st.lastSyncAt,
       pending: st.enabled ? await store.pendingCount() : 0,
@@ -103,13 +113,13 @@ class FamilyController extends AsyncNotifier<FamilyStatus> {
 
   void _schedule(bool inFamily) {
     _periodic?.cancel();
-    _periodic = inFamily
+    _periodic = inFamily && _online
         ? Timer.periodic(interval, (_) => syncNow(quiet: true))
         : null;
   }
 
   void _onLocalEdit() {
-    if (state.value?.inFamily != true) return;
+    if (state.value?.inFamily != true || !_online) return;
     _debounce?.cancel();
     _debounce = Timer(afterEdit, () async {
       if (await ref.read(syncStoreProvider).pendingCount() > 0) {
@@ -127,7 +137,9 @@ class FamilyController extends AsyncNotifier<FamilyStatus> {
   /// Syncs now. With [quiet], problems are only shown on the Family screen.
   Future<void> syncNow({bool quiet = false}) async {
     final current = state.value;
-    if (current == null || !current.inFamily || current.syncing) return;
+    if (current == null || !current.inFamily || current.syncing || !_online) {
+      return;
+    }
     state = AsyncData(await _read(syncing: true));
     try {
       await _sync.sync();

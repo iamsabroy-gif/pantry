@@ -128,20 +128,24 @@ class _PantryAppState extends ConsumerState<PantryApp>
       theme: _buildTheme(Brightness.light),
       darkTheme: _buildTheme(Brightness.dark),
       themeMode: ThemeMode.system,
-      home: !authEnabled
-          ? const HomeScreen()
-          : ref
-                .watch(authProvider)
-                .when(
-                  loading: () => const Scaffold(
-                    body: Center(child: CircularProgressIndicator()),
-                  ),
-                  // Unreadable stored session: treat as signed out.
-                  error: (_, _) => const SignInScreen(),
-                  data: (session) => session == null
-                      ? const SignInScreen()
-                      : const HomeScreen(),
+      home: switch (ref.watch(requireSignInProvider)) {
+        null => const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        ),
+        false => const HomeScreen(),
+        true =>
+          ref
+              .watch(authProvider)
+              .when(
+                loading: () => const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
                 ),
+                // Unreadable stored session: treat as signed out.
+                error: (_, _) => const SignInScreen(),
+                data: (session) =>
+                    session == null ? const SignInScreen() : const HomeScreen(),
+              ),
+      },
     );
   }
 }

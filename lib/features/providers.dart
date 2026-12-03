@@ -13,15 +13,36 @@ import '../../services/pdf_text_extractor.dart';
 import '../../services/reminder_service.dart';
 import 'auth/auth_controller.dart';
 
-/// Set at build time: --dart-define-from-file=env.json (see env.example.json).
+/// Default server address, set at build time: --dart-define-from-file=env.json
+/// (see env.example.json). Settings → Online can override it.
 const authBaseUrl = String.fromEnvironment('AUTH_BASE_URL');
 
-/// Sign-in is off for now: the app opens straight to the pantry.
-/// Turn it back on with --dart-define=AUTH_ENABLED=true (or "AUTH_ENABLED": true in env.json).
+/// Forces sign-in on regardless of Settings (--dart-define=AUTH_ENABLED=true).
+/// Normally off: sign-in is switched on in Settings → Online.
 const authEnabled = bool.fromEnvironment('AUTH_ENABLED');
 
+/// Online features (sign-in and family sharing). Off by default: the app then
+/// makes no server calls.
+final onlineEnabledProvider = Provider<bool>(
+  (ref) => ref.watch(settingsProvider).value?.onlineEnabled ?? false,
+);
+
+/// The server: the address set in Settings, else the build's AUTH_BASE_URL.
+final serverUrlProvider = Provider<String>((ref) {
+  final custom = ref.watch(settingsProvider).value?.serverUrl?.trim();
+  return custom != null && custom.isNotEmpty ? custom : authBaseUrl;
+});
+
+/// Whether the app asks for sign-in before opening; null while settings load.
+final requireSignInProvider = Provider<bool?>((ref) {
+  if (authEnabled) return true;
+  final s = ref.watch(settingsProvider).value;
+  if (s == null) return null;
+  return s.onlineEnabled && s.requireSignIn;
+});
+
 final authServiceProvider = Provider<AuthService>((ref) {
-  return AuthService(baseUrl: authBaseUrl);
+  return AuthService(baseUrl: ref.watch(serverUrlProvider));
 });
 
 final authProvider = AsyncNotifierProvider<AuthController, AuthSession?>(
@@ -97,10 +118,12 @@ final settingsProvider = StreamProvider<AppSetting>((ref) {
 });
 
 /// Keyed by the first day of the month.
-final monthlyReportProvider =
-    StreamProvider.family<MonthlyReport, DateTime>((ref, month) {
-      return ref.watch(repositoryProvider).watchMonthlyReport(month);
-    });
+final monthlyReportProvider = StreamProvider.family<MonthlyReport, DateTime>((
+  ref,
+  month,
+) {
+  return ref.watch(repositoryProvider).watchMonthlyReport(month);
+});
 
 /// Today's local date. Changes at midnight and when the app comes back to the
 /// foreground on a new day, so expiry-based lists and counts stay current.

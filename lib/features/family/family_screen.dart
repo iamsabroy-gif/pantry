@@ -207,8 +207,8 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
                 const _Note(
                   icon: Icons.cloud_off_outlined,
                   text:
-                      'Family sharing needs the server address in this build '
-                      '(AUTH_BASE_URL in env.json).',
+                      'Family sharing needs a server address. Set it in '
+                      'Settings → Sign-in & family sharing → Server address.',
                 )
               else
                 ...switch ((session, status)) {

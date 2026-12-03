@@ -65,6 +65,27 @@ class AuthService {
     return AuthSession(email: email, expiresAt: expiry);
   }
 
+  /// Whether the server answers its health check (Settings → Test connection).
+  Future<void> checkServer() async {
+    if (baseUrl.isEmpty) throw const AuthFailure('not_configured');
+    final base = baseUrl.endsWith('/') ? baseUrl : '$baseUrl/';
+    final http.Response res;
+    try {
+      res = await _client
+          .get(Uri.parse('${base}health'))
+          .timeout(const Duration(seconds: 20));
+    } on SocketException {
+      throw const AuthFailure('offline');
+    } on http.ClientException {
+      throw const AuthFailure('offline');
+    } on TimeoutException {
+      throw const AuthFailure('offline');
+    } on FormatException {
+      throw const AuthFailure('not_configured');
+    }
+    if (res.statusCode != 200) throw const AuthFailure('server_error');
+  }
+
   /// The stored sign-in token, for calls that need the signed-in user.
   Future<String?> token() async =>
       (await currentSession()) == null ? null : _storage.read(key: _tokenKey);

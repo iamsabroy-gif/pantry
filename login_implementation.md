@@ -189,6 +189,11 @@ crypto. A server-checked token matters only when a future synced API exists.
 
 ### Config
 - `AUTH_BASE_URL` (e.g. `https://pantry-auth.netlify.app/api`) via `--dart-define-from-file=env.json`.
+  Optional: the server address can also be typed in the app (Settings → Sign-in & family sharing → Server
+  address), which overrides the build value.
+- Sign-in is **off by default** and switched on in the app: Settings → **Sign-in & family sharing**, then
+  **Require sign-in to open the app** (allowed only once signed in). `AUTH_ENABLED=true` in the build forces
+  it on and locks the switch.
   `env.json` is git-ignored, and `env.example.json` is committed. No secrets are in the app.
 - Android: `INTERNET` in the release manifest.
 
@@ -211,7 +216,8 @@ crypto. A server-checked token matters only when a future synced API exists.
      - `too_many_attempts` / `429`: "Too many tries. Wait a minute."
      - `503`: "Couldn't send the email. Try again."
      - network error: "You're offline."
-3. **Settings** (existing): the signed-in email and **Sign out** (deletes the stored token; pantry data is kept).
+3. **Settings → Sign-in & family sharing** (only while that switch is on): the signed-in email and **Sign out**
+   (deletes the stored token; pantry data is kept).
 
 Offline: a stored, unexpired token opens the app with no network. After 30 days the user signs in again.
 

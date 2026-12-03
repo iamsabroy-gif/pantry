@@ -68,7 +68,7 @@ class AuthFailure implements Exception {
       case 'offline':
         return "You're offline. Check your connection.";
       case 'not_configured':
-        return "Sign-in isn't set up in this build (AUTH_BASE_URL is missing).";
+        return 'Set the server address in Settings → Sign-in & family sharing.';
       default:
         return 'Something went wrong. Try again.';
     }

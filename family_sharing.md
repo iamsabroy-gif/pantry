@@ -94,7 +94,19 @@ lib/features/family/          # controller (auto-sync) and the Family sharing sc
 - **Removed, or offline over 30 days:** the phone stops sharing and keeps its pantry. To share again, it
   needs a new invite.
 
-### Screen (Settings → Family sharing)
+### Turning it on and off (Settings → Sign-in & family sharing)
+One switch covers everything that uses the server. **Off by default**: the app makes no server calls, shows no
+sign-in, and no family entries.
+- **Server address:** an https address ending in `/api`. Empty uses `AUTH_BASE_URL` from the build.
+- **Test connection:** calls `GET /api/health` and says whether the server answered.
+- **Family sharing:** opens the screen below.
+- **Require sign-in to open the app:** off unless chosen; it needs a signed-in account first.
+- **Turning it off while in a family** asks first, then pauses sharing. The phone stays in the family and
+  keeps recording changes. They are sent when it is switched back on. After 30 days off, it needs a new invite.
+- The setting is stored in the local database (`app_settings`: `online_enabled`, `server_url`,
+  `require_sign_in`, schema v7).
+
+### Screen (Settings → Sign-in & family sharing → Family sharing)
 1. Signed out: what sharing is, and **Sign in with email** (the existing OTP sign-in; it closes when done).
 2. No family: **Start a family** or **Join with a code**.
 3. In a family: members (owner and you marked; the owner can remove others), when it last synced and how many
@@ -116,5 +128,7 @@ lib/features/family/          # controller (auto-sync) and the Family sharing sc
 - `test/family_sync_test.dart`: two or three phones (in-memory databases) against a fake server with the
   same rules: joining, both directions, simultaneous use, newer edit wins, undo, duplicate products and
   invoices, deleting orders, late joiners, offline edits, removal, leaving, and the v5 → v6 upgrade.
+- `test/online_settings_test.dart`: the on/off switch, server address, require sign-in, the app's sign-in gate,
+  and no server calls while off.
 - `test/family_screen_test.dart`: the screen's states, starting a family, the WhatsApp invite, and joining
   with the replace prompt.

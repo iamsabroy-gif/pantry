@@ -2483,6 +2483,47 @@ class $AppSettingsTable extends AppSettings
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _onlineEnabledMeta = const VerificationMeta(
+    'onlineEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> onlineEnabled = GeneratedColumn<bool>(
+    'online_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("online_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _serverUrlMeta = const VerificationMeta(
+    'serverUrl',
+  );
+  @override
+  late final GeneratedColumn<String> serverUrl = GeneratedColumn<String>(
+    'server_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _requireSignInMeta = const VerificationMeta(
+    'requireSignIn',
+  );
+  @override
+  late final GeneratedColumn<bool> requireSignIn = GeneratedColumn<bool>(
+    'require_sign_in',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("require_sign_in" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2492,6 +2533,9 @@ class $AppSettingsTable extends AppSettings
     shopEnabled,
     shopStore,
     newLayout,
+    onlineEnabled,
+    serverUrl,
+    requireSignIn,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2556,6 +2600,30 @@ class $AppSettingsTable extends AppSettings
         newLayout.isAcceptableOrUnknown(data['new_layout']!, _newLayoutMeta),
       );
     }
+    if (data.containsKey('online_enabled')) {
+      context.handle(
+        _onlineEnabledMeta,
+        onlineEnabled.isAcceptableOrUnknown(
+          data['online_enabled']!,
+          _onlineEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('server_url')) {
+      context.handle(
+        _serverUrlMeta,
+        serverUrl.isAcceptableOrUnknown(data['server_url']!, _serverUrlMeta),
+      );
+    }
+    if (data.containsKey('require_sign_in')) {
+      context.handle(
+        _requireSignInMeta,
+        requireSignIn.isAcceptableOrUnknown(
+          data['require_sign_in']!,
+          _requireSignInMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2593,6 +2661,18 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.bool,
         data['${effectivePrefix}new_layout'],
       )!,
+      onlineEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}online_enabled'],
+      )!,
+      serverUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_url'],
+      ),
+      requireSignIn: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}require_sign_in'],
+      )!,
     );
   }
 
@@ -2609,9 +2689,16 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final int reminderMinute;
   final bool shopEnabled;
 
-  /// No longer used (Blinkit is the only store); kept to avoid a migration.
+  /// The store the Re-order list shops on: a [GroceryStore] name.
   final String shopStore;
   final bool newLayout;
+  final bool onlineEnabled;
+
+  /// Server address set in the app; null uses AUTH_BASE_URL from the build.
+  final String? serverUrl;
+
+  /// Ask for sign-in before the app opens (only while online is on).
+  final bool requireSignIn;
   const AppSetting({
     required this.id,
     required this.notificationsEnabled,
@@ -2620,6 +2707,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     required this.shopEnabled,
     required this.shopStore,
     required this.newLayout,
+    required this.onlineEnabled,
+    this.serverUrl,
+    required this.requireSignIn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2631,6 +2721,11 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     map['shop_enabled'] = Variable<bool>(shopEnabled);
     map['shop_store'] = Variable<String>(shopStore);
     map['new_layout'] = Variable<bool>(newLayout);
+    map['online_enabled'] = Variable<bool>(onlineEnabled);
+    if (!nullToAbsent || serverUrl != null) {
+      map['server_url'] = Variable<String>(serverUrl);
+    }
+    map['require_sign_in'] = Variable<bool>(requireSignIn);
     return map;
   }
 
@@ -2643,6 +2738,11 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       shopEnabled: Value(shopEnabled),
       shopStore: Value(shopStore),
       newLayout: Value(newLayout),
+      onlineEnabled: Value(onlineEnabled),
+      serverUrl: serverUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverUrl),
+      requireSignIn: Value(requireSignIn),
     );
   }
 
@@ -2661,6 +2761,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       shopEnabled: serializer.fromJson<bool>(json['shopEnabled']),
       shopStore: serializer.fromJson<String>(json['shopStore']),
       newLayout: serializer.fromJson<bool>(json['newLayout']),
+      onlineEnabled: serializer.fromJson<bool>(json['onlineEnabled']),
+      serverUrl: serializer.fromJson<String?>(json['serverUrl']),
+      requireSignIn: serializer.fromJson<bool>(json['requireSignIn']),
     );
   }
   @override
@@ -2674,6 +2777,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'shopEnabled': serializer.toJson<bool>(shopEnabled),
       'shopStore': serializer.toJson<String>(shopStore),
       'newLayout': serializer.toJson<bool>(newLayout),
+      'onlineEnabled': serializer.toJson<bool>(onlineEnabled),
+      'serverUrl': serializer.toJson<String?>(serverUrl),
+      'requireSignIn': serializer.toJson<bool>(requireSignIn),
     };
   }
 
@@ -2685,6 +2791,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     bool? shopEnabled,
     String? shopStore,
     bool? newLayout,
+    bool? onlineEnabled,
+    Value<String?> serverUrl = const Value.absent(),
+    bool? requireSignIn,
   }) => AppSetting(
     id: id ?? this.id,
     notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
@@ -2693,6 +2802,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     shopEnabled: shopEnabled ?? this.shopEnabled,
     shopStore: shopStore ?? this.shopStore,
     newLayout: newLayout ?? this.newLayout,
+    onlineEnabled: onlineEnabled ?? this.onlineEnabled,
+    serverUrl: serverUrl.present ? serverUrl.value : this.serverUrl,
+    requireSignIn: requireSignIn ?? this.requireSignIn,
   );
   AppSetting copyWithCompanion(AppSettingsCompanion data) {
     return AppSetting(
@@ -2711,6 +2823,13 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           : this.shopEnabled,
       shopStore: data.shopStore.present ? data.shopStore.value : this.shopStore,
       newLayout: data.newLayout.present ? data.newLayout.value : this.newLayout,
+      onlineEnabled: data.onlineEnabled.present
+          ? data.onlineEnabled.value
+          : this.onlineEnabled,
+      serverUrl: data.serverUrl.present ? data.serverUrl.value : this.serverUrl,
+      requireSignIn: data.requireSignIn.present
+          ? data.requireSignIn.value
+          : this.requireSignIn,
     );
   }
 
@@ -2723,7 +2842,10 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('reminderMinute: $reminderMinute, ')
           ..write('shopEnabled: $shopEnabled, ')
           ..write('shopStore: $shopStore, ')
-          ..write('newLayout: $newLayout')
+          ..write('newLayout: $newLayout, ')
+          ..write('onlineEnabled: $onlineEnabled, ')
+          ..write('serverUrl: $serverUrl, ')
+          ..write('requireSignIn: $requireSignIn')
           ..write(')'))
         .toString();
   }
@@ -2737,6 +2859,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     shopEnabled,
     shopStore,
     newLayout,
+    onlineEnabled,
+    serverUrl,
+    requireSignIn,
   );
   @override
   bool operator ==(Object other) =>
@@ -2748,7 +2873,10 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.reminderMinute == this.reminderMinute &&
           other.shopEnabled == this.shopEnabled &&
           other.shopStore == this.shopStore &&
-          other.newLayout == this.newLayout);
+          other.newLayout == this.newLayout &&
+          other.onlineEnabled == this.onlineEnabled &&
+          other.serverUrl == this.serverUrl &&
+          other.requireSignIn == this.requireSignIn);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
@@ -2759,6 +2887,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<bool> shopEnabled;
   final Value<String> shopStore;
   final Value<bool> newLayout;
+  final Value<bool> onlineEnabled;
+  final Value<String?> serverUrl;
+  final Value<bool> requireSignIn;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.notificationsEnabled = const Value.absent(),
@@ -2767,6 +2898,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.shopEnabled = const Value.absent(),
     this.shopStore = const Value.absent(),
     this.newLayout = const Value.absent(),
+    this.onlineEnabled = const Value.absent(),
+    this.serverUrl = const Value.absent(),
+    this.requireSignIn = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -2776,6 +2910,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.shopEnabled = const Value.absent(),
     this.shopStore = const Value.absent(),
     this.newLayout = const Value.absent(),
+    this.onlineEnabled = const Value.absent(),
+    this.serverUrl = const Value.absent(),
+    this.requireSignIn = const Value.absent(),
   });
   static Insertable<AppSetting> custom({
     Expression<int>? id,
@@ -2785,6 +2922,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Expression<bool>? shopEnabled,
     Expression<String>? shopStore,
     Expression<bool>? newLayout,
+    Expression<bool>? onlineEnabled,
+    Expression<String>? serverUrl,
+    Expression<bool>? requireSignIn,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2795,6 +2935,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       if (shopEnabled != null) 'shop_enabled': shopEnabled,
       if (shopStore != null) 'shop_store': shopStore,
       if (newLayout != null) 'new_layout': newLayout,
+      if (onlineEnabled != null) 'online_enabled': onlineEnabled,
+      if (serverUrl != null) 'server_url': serverUrl,
+      if (requireSignIn != null) 'require_sign_in': requireSignIn,
     });
   }
 
@@ -2806,6 +2949,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<bool>? shopEnabled,
     Value<String>? shopStore,
     Value<bool>? newLayout,
+    Value<bool>? onlineEnabled,
+    Value<String?>? serverUrl,
+    Value<bool>? requireSignIn,
   }) {
     return AppSettingsCompanion(
       id: id ?? this.id,
@@ -2815,6 +2961,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       shopEnabled: shopEnabled ?? this.shopEnabled,
       shopStore: shopStore ?? this.shopStore,
       newLayout: newLayout ?? this.newLayout,
+      onlineEnabled: onlineEnabled ?? this.onlineEnabled,
+      serverUrl: serverUrl ?? this.serverUrl,
+      requireSignIn: requireSignIn ?? this.requireSignIn,
     );
   }
 
@@ -2842,6 +2991,15 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (newLayout.present) {
       map['new_layout'] = Variable<bool>(newLayout.value);
     }
+    if (onlineEnabled.present) {
+      map['online_enabled'] = Variable<bool>(onlineEnabled.value);
+    }
+    if (serverUrl.present) {
+      map['server_url'] = Variable<String>(serverUrl.value);
+    }
+    if (requireSignIn.present) {
+      map['require_sign_in'] = Variable<bool>(requireSignIn.value);
+    }
     return map;
   }
 
@@ -2854,7 +3012,10 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('reminderMinute: $reminderMinute, ')
           ..write('shopEnabled: $shopEnabled, ')
           ..write('shopStore: $shopStore, ')
-          ..write('newLayout: $newLayout')
+          ..write('newLayout: $newLayout, ')
+          ..write('onlineEnabled: $onlineEnabled, ')
+          ..write('serverUrl: $serverUrl, ')
+          ..write('requireSignIn: $requireSignIn')
           ..write(')'))
         .toString();
   }
@@ -4907,6 +5068,9 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<bool> shopEnabled,
       Value<String> shopStore,
       Value<bool> newLayout,
+      Value<bool> onlineEnabled,
+      Value<String?> serverUrl,
+      Value<bool> requireSignIn,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
     AppSettingsCompanion Function({
@@ -4917,6 +5081,9 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<bool> shopEnabled,
       Value<String> shopStore,
       Value<bool> newLayout,
+      Value<bool> onlineEnabled,
+      Value<String?> serverUrl,
+      Value<bool> requireSignIn,
     });
 
 class $$AppSettingsTableFilterComposer
@@ -4960,6 +5127,21 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<bool> get newLayout => $composableBuilder(
     column: $table.newLayout,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get onlineEnabled => $composableBuilder(
+    column: $table.onlineEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverUrl => $composableBuilder(
+    column: $table.serverUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get requireSignIn => $composableBuilder(
+    column: $table.requireSignIn,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5007,6 +5189,21 @@ class $$AppSettingsTableOrderingComposer
     column: $table.newLayout,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get onlineEnabled => $composableBuilder(
+    column: $table.onlineEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverUrl => $composableBuilder(
+    column: $table.serverUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get requireSignIn => $composableBuilder(
+    column: $table.requireSignIn,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppSettingsTableAnnotationComposer
@@ -5046,6 +5243,19 @@ class $$AppSettingsTableAnnotationComposer
 
   GeneratedColumn<bool> get newLayout =>
       $composableBuilder(column: $table.newLayout, builder: (column) => column);
+
+  GeneratedColumn<bool> get onlineEnabled => $composableBuilder(
+    column: $table.onlineEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get serverUrl =>
+      $composableBuilder(column: $table.serverUrl, builder: (column) => column);
+
+  GeneratedColumn<bool> get requireSignIn => $composableBuilder(
+    column: $table.requireSignIn,
+    builder: (column) => column,
+  );
 }
 
 class $$AppSettingsTableTableManager
@@ -5086,6 +5296,9 @@ class $$AppSettingsTableTableManager
                 Value<bool> shopEnabled = const Value.absent(),
                 Value<String> shopStore = const Value.absent(),
                 Value<bool> newLayout = const Value.absent(),
+                Value<bool> onlineEnabled = const Value.absent(),
+                Value<String?> serverUrl = const Value.absent(),
+                Value<bool> requireSignIn = const Value.absent(),
               }) => AppSettingsCompanion(
                 id: id,
                 notificationsEnabled: notificationsEnabled,
@@ -5094,6 +5307,9 @@ class $$AppSettingsTableTableManager
                 shopEnabled: shopEnabled,
                 shopStore: shopStore,
                 newLayout: newLayout,
+                onlineEnabled: onlineEnabled,
+                serverUrl: serverUrl,
+                requireSignIn: requireSignIn,
               ),
           createCompanionCallback:
               ({
@@ -5104,6 +5320,9 @@ class $$AppSettingsTableTableManager
                 Value<bool> shopEnabled = const Value.absent(),
                 Value<String> shopStore = const Value.absent(),
                 Value<bool> newLayout = const Value.absent(),
+                Value<bool> onlineEnabled = const Value.absent(),
+                Value<String?> serverUrl = const Value.absent(),
+                Value<bool> requireSignIn = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
                 notificationsEnabled: notificationsEnabled,
@@ -5112,6 +5331,9 @@ class $$AppSettingsTableTableManager
                 shopEnabled: shopEnabled,
                 shopStore: shopStore,
                 newLayout: newLayout,
+                onlineEnabled: onlineEnabled,
+                serverUrl: serverUrl,
+                requireSignIn: requireSignIn,
               ),
           withReferenceMapper: (p0) => p0
               .map(

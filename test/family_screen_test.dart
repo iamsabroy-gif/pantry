@@ -58,18 +58,23 @@ void main() {
     String? email = 'owner@x.com',
     String serverUrl = 'https://example.test/api',
   }) async {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
+    final database = db = AppDatabase.forTesting(NativeDatabase.memory());
     server = FakeFamilyServer();
     launcher = _FakeLauncher();
-    container = ProviderContainer(
+    final c = container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
+        onlineEnabledProvider.overrideWithValue(true),
         authServiceProvider.overrideWithValue(_SignedIn(email)),
         familyServerUrlProvider.overrideWithValue(serverUrl),
         familyApiProvider.overrideWithValue(server.client(email ?? '')),
         storeLauncherProvider.overrideWithValue(launcher),
       ],
     );
+    addTearDown(() async {
+      c.dispose();
+      await database.close();
+    });
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -79,16 +84,14 @@ void main() {
     await settle(tester);
   }
 
-  /// Ends the test without pending sync timers.
+  /// Ends the test without pending sync timers (the database closes in tearDown).
   Future<void> finish(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
-    container.dispose();
-    await db.close();
   }
 
   testWidgets('no server address: explains what is missing', (tester) async {
     await pump(tester, serverUrl: '');
-    expect(find.textContaining('AUTH_BASE_URL'), findsOneWidget);
+    expect(find.textContaining('needs a server address'), findsOneWidget);
     await finish(tester);
   });
 

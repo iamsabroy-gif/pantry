@@ -3,8 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_version.dart';
-import '../family/family_controller.dart';
-import '../family/family_screen.dart';
+import 'online_settings.dart';
 import '../providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -25,24 +24,8 @@ class SettingsScreen extends ConsumerWidget {
             minute: settings.reminderMinute,
           );
 
-          final family = ref.watch(familyProvider).value?.family;
           return ListView(
             children: [
-              ListTile(
-                leading: const Icon(Icons.family_restroom_outlined),
-                title: const Text('Family sharing'),
-                subtitle: Text(
-                  family == null
-                      ? 'Share your pantry with family'
-                      : 'Sharing with ${family.members.length - 1} '
-                            '${family.members.length == 2 ? 'person' : 'people'}',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const FamilyScreen()),
-                ),
-              ),
-              const Divider(),
               SwitchListTile(
                 title: const Text('Daily use-soon reminders'),
                 subtitle: const Text(
@@ -115,20 +98,8 @@ class SettingsScreen extends ConsumerWidget {
                     .read(repositoryProvider)
                     .updateSettings(shopEnabled: enabled),
               ),
-              if (authEnabled) ...[
-                const Divider(),
-                ListTile(
-                  leading: const Icon(Icons.account_circle_outlined),
-                  title: const Text('Signed in as'),
-                  subtitle: Text(ref.watch(authProvider).value?.email ?? ''),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.logout),
-                  title: const Text('Sign out'),
-                  subtitle: const Text('Your pantry data stays on this phone'),
-                  onTap: () => ref.read(authProvider.notifier).signOut(),
-                ),
-              ],
+              const Divider(),
+              OnlineSettingsSection(settings: settings),
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.info_outline),

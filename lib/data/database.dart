@@ -94,6 +94,14 @@ class AppSettings extends Table {
   // Unused since the classic layout was removed; kept so no migration is
   // needed.
   BoolColumn get newLayout => boolean().withDefault(const Constant(false))();
+  // Online features (sign-in and family sharing). Off: no server calls.
+  BoolColumn get onlineEnabled =>
+      boolean().withDefault(const Constant(false))();
+  /// Server address set in the app; null uses AUTH_BASE_URL from the build.
+  TextColumn get serverUrl => text().nullable()();
+  /// Ask for sign-in before the app opens (only while online is on).
+  BoolColumn get requireSignIn =>
+      boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -109,7 +117,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -148,6 +156,11 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 6) {
             await _installSync(); // family sharing
+          }
+          if (from < 7) {
+            await m.addColumn(appSettings, appSettings.onlineEnabled);
+            await m.addColumn(appSettings, appSettings.serverUrl);
+            await m.addColumn(appSettings, appSettings.requireSignIn);
           }
         },
       );

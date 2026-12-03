@@ -15,7 +15,7 @@ class FamilyFailure implements Exception {
     'offline' => "Couldn't reach the server. Check your connection.",
     'signed_out' => 'Sign in again to use family sharing.',
     'not_configured' =>
-      'Family sharing needs the server address in this build.',
+      'Set the server address in Settings → Sign-in & family sharing.',
     'invalid_code' => "That code didn't work. It may be used or expired.",
     'already_in_family' => "You're already in a family. Leave it first.",
     'family_full' => 'That family is full.',

@@ -868,6 +868,10 @@ class PantryRepository {
     int? reminderMinute,
     bool? shopEnabled, // feature: shop-on-store
     String? shopStore, // feature: shop-on-store
+    bool? onlineEnabled,
+    String? serverUrl,
+    bool clearServerUrl = false,
+    bool? requireSignIn,
   }) async {
     await getSettings();
     await (_db.update(_db.appSettings)..where((s) => s.id.equals(1))).write(
@@ -885,6 +889,17 @@ class PantryRepository {
             shopEnabled != null ? Value(shopEnabled) : const Value.absent(),
         shopStore:
             shopStore != null ? Value(shopStore) : const Value.absent(),
+        onlineEnabled: onlineEnabled != null
+            ? Value(onlineEnabled)
+            : const Value.absent(),
+        serverUrl: clearServerUrl
+            ? const Value(null)
+            : serverUrl != null
+            ? Value(serverUrl)
+            : const Value.absent(),
+        requireSignIn: requireSignIn != null
+            ? Value(requireSignIn)
+            : const Value.absent(),
       ),
     );
   }
