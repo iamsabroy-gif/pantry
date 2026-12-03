@@ -244,6 +244,8 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     final store = ref.watch(selectedStoreProvider);
     // Every store takes the whole list (Blinkit as a PDF, BigBasket pasted).
     final canFindItems = shopEnabled;
+    // A photo of the list is no use on stores that take pasted text.
+    final photoDisabled = shopEnabled && !store.usesListPhoto;
 
     return Scaffold(
       appBar: AppBar(
@@ -279,11 +281,16 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                       ),
                       const PopupMenuDivider(),
                     ],
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: _ExportFormat.png,
+                      enabled: !photoDisabled,
                       child: ListTile(
-                        leading: Icon(Icons.image_outlined),
-                        title: Text('Export as photo (.png)'),
+                        enabled: !photoDisabled,
+                        leading: const Icon(Icons.image_outlined),
+                        title: const Text('Export as photo (.png)'),
+                        subtitle: photoDisabled
+                            ? Text(_photoDisabledReason(store))
+                            : null,
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),
@@ -592,12 +599,25 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
         !_importBannerDismissed &&
         (_sentToStore || _tickedIds.isNotEmpty);
 
-    Widget link(IconData icon, String label, _ExportFormat format) =>
-        TextButton.icon(
-          onPressed: () => _export(format, entries),
-          icon: Icon(icon, size: 18),
-          label: Text(label),
-        );
+    final photoDisabled = canFindItems && !store.usesListPhoto;
+
+    Widget link(
+      IconData icon,
+      String label,
+      _ExportFormat format, {
+      String? disabledReason,
+    }) {
+      final button = TextButton.icon(
+        onPressed: disabledReason != null
+            ? null
+            : () => _export(format, entries),
+        icon: Icon(icon, size: 18),
+        label: Text(label),
+      );
+      return disabledReason == null
+          ? button
+          : Tooltip(message: disabledReason, child: button);
+    }
 
     return Material(
       color: theme.colorScheme.surfaceContainerLow,
@@ -662,7 +682,14 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   link(Icons.copy, 'Copy', _ExportFormat.copy),
-                  link(Icons.image_outlined, 'Photo', _ExportFormat.png),
+                  link(
+                    Icons.image_outlined,
+                    'Photo',
+                    _ExportFormat.png,
+                    disabledReason: photoDisabled
+                        ? _photoDisabledReason(store)
+                        : null,
+                  ),
                   link(Icons.description_outlined, 'Text', _ExportFormat.txt),
                 ],
               ),
@@ -673,3 +700,6 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     );
   }
 }
+
+String _photoDisabledReason(GroceryStore store) =>
+    'Not used by ${store.label}: it takes the list as pasted text';

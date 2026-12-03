@@ -46,6 +46,10 @@ enum GroceryStore {
   /// BigBasket invoices aren't supported yet.
   bool get importsInvoices => this == GroceryStore.blinkit;
 
+  /// Whether a photo of the list helps on this store. BigBasket takes typed
+  /// or pasted text only, so the photo export is shown disabled for it.
+  bool get usesListPhoto => listHandoff == ListHandoff.pdfFile;
+
   /// The store's web search page for [query].
   Uri searchUri(String query) => switch (this) {
     GroceryStore.blinkit => Uri.https('blinkit.com', '/s/', {'q': query}),
