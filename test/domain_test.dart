@@ -251,7 +251,7 @@ Total 1 120.00 0.00 0.00 120.00
   });
 
   group('NotificationScheduleBuilder', () {
-    test('builds 7-day schedule skipping empty days and formatting lists', () {
+    test('builds 30-day schedule skipping empty days and formatting lists', () {
       final now = DateTime(2026, 12, 1, 8, 0);
       final schedule = NotificationScheduleBuilder.build(
         activeBatches: [
@@ -281,7 +281,9 @@ Total 1 120.00 0.00 0.00 120.00
         reminderMinute: 0,
       );
 
-      expect(schedule.length, 7);
+      // Expired items keep being reminded about, so every day has one.
+      expect(schedule.length, 30);
+      expect(schedule.last.scheduledAt, DateTime(2026, 12, 30, 9, 0));
       expect(schedule.first.scheduledAt, DateTime(2026, 12, 1, 9, 0));
       expect(schedule.first.body, '2 items to use today: Milk, Banana');
       expect(schedule[1].body, '4 items to use today: Milk, Banana, Tomato, …');

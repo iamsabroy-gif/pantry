@@ -26,15 +26,22 @@ class ScheduledDayNotification {
   final String body;
 }
 
-/// Builds up to 7 daily one-shot notifications from active batches.
+/// Builds up to [days] daily one-shot notifications from active batches.
+///
+/// Stock only changes inside the app, so the whole window can be planned
+/// up front: reminders keep coming even if the app isn't opened for weeks.
 class NotificationScheduleBuilder {
   NotificationScheduleBuilder._();
+
+  /// Days planned ahead each time reminders are rescheduled.
+  static const defaultDays = 30;
 
   static List<ScheduledDayNotification> build({
     required List<ReminderBatchInput> activeBatches,
     required DateTime now,
     required int reminderHour,
     required int reminderMinute,
+    int days = defaultDays,
   }) {
     final today = StatusRules.localMidnight(now);
     final todayReminder = DateTime(
@@ -48,7 +55,7 @@ class NotificationScheduleBuilder {
     final startOffset = todayReminder.isAfter(now) ? 0 : 1;
     final notifications = <ScheduledDayNotification>[];
 
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < days; i++) {
       final day = DateTime(
         today.year,
         today.month,

@@ -87,6 +87,11 @@ final reorderProvider = StreamProvider<List<ProductWithBatches>>((ref) {
   return ref.watch(repositoryProvider).watchReorderItems();
 });
 
+/// Whether Android lets Pantry show notifications. Refreshed on app resume.
+final notificationsAllowedProvider = FutureProvider<bool>((ref) {
+  return ref.watch(reminderServiceProvider).notificationsAllowed();
+});
+
 final settingsProvider = StreamProvider<AppSetting>((ref) {
   return ref.watch(repositoryProvider).watchSettings();
 });

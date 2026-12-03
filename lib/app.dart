@@ -34,7 +34,10 @@ class _PantryAppState extends ConsumerState<PantryApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Future.microtask(() async {
-      await ref.read(reminderServiceProvider).rescheduleAll();
+      final reminders = ref.read(reminderServiceProvider);
+      await reminders.rescheduleAll();
+      await reminders.ensurePermission();
+      ref.invalidate(notificationsAllowedProvider);
     });
     // After the first frame, so the navigator exists for a cold-start share.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -57,6 +60,8 @@ class _PantryAppState extends ConsumerState<PantryApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(todayProvider.notifier).refresh();
+      // The user may have changed notification access in Android settings.
+      ref.invalidate(notificationsAllowedProvider);
     }
   }
 

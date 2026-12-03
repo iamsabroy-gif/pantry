@@ -52,8 +52,31 @@ class SettingsScreen extends ConsumerWidget {
                       .read(repositoryProvider)
                       .updateSettings(notificationsEnabled: enabled);
                   await ref.read(reminderServiceProvider).rescheduleAll();
+                  ref.invalidate(notificationsAllowedProvider);
                 },
               ),
+              if (settings.notificationsEnabled &&
+                  ref.watch(notificationsAllowedProvider).value == false)
+                ListTile(
+                  leading: Icon(
+                    Icons.notifications_off_outlined,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  title: const Text('Notifications are blocked'),
+                  subtitle: const Text(
+                    'Android is hiding Pantry reminders. Tap to allow them.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    final reminders = ref.read(reminderServiceProvider);
+                    final granted = await reminders.requestPermission();
+                    if (!granted || !await reminders.notificationsAllowed()) {
+                      // Declined before: Android only allows it from settings.
+                      await reminders.openSystemSettings();
+                    }
+                    ref.invalidate(notificationsAllowedProvider);
+                  },
+                ),
               ListTile(
                 enabled: settings.notificationsEnabled,
                 title: const Text('Reminder time'),
@@ -72,6 +95,29 @@ class SettingsScreen extends ConsumerWidget {
                           reminderMinute: picked.minute,
                         );
                     await ref.read(reminderServiceProvider).rescheduleAll();
+                  }
+                },
+              ),
+              ListTile(
+                enabled: settings.notificationsEnabled,
+                title: const Text('Send test reminder'),
+                subtitle: const Text('Shows a reminder now'),
+                trailing: const Icon(Icons.notifications_active_outlined),
+                onTap: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final reminders = ref.read(reminderServiceProvider);
+                  if (!await reminders.notificationsAllowed()) {
+                    await reminders.requestPermission();
+                    ref.invalidate(notificationsAllowedProvider);
+                  }
+                  try {
+                    await reminders.sendTest();
+                  } catch (_) {
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text("Couldn't show a notification."),
+                      ),
+                    );
                   }
                 },
               ),
