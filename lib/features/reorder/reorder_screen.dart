@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../domain/reorder_exporter.dart';
 import '../../domain/units.dart';
 import '../../services/reorder_image_renderer.dart';
+import '../../services/store_launcher.dart'; // feature: shop-on-store
 import '../inventory/inventory_screen.dart' show pickInvoicePdf;
 import '../providers.dart';
 import 'reorder_list_state.dart';
@@ -26,7 +27,7 @@ class ReorderScreen extends ConsumerStatefulWidget {
   const ReorderScreen({super.key, this.compact = false});
 
   /// feature: new-layout. The "Shop" tab: compact rows and a "Find all on
-  /// Blinkit" button at the bottom instead of the Export menu.
+  /// [store]" button at the bottom instead of the Export menu.
   final bool compact;
 
   @override
@@ -37,7 +38,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
   final Set<String> _tickedIds = {};
   final Map<String, int> _packsOverride = {};
 
-  /// feature: new-layout. Set after the list was sent to Blinkit.
+  /// feature: new-layout. Set after the list was sent to the store.
   bool _sentToStore = false;
   bool _importBannerDismissed = false;
 
@@ -157,8 +158,9 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     final cleaned = ReorderExporter.cleanName(name);
     await Clipboard.setData(ClipboardData(text: cleaned));
     if (!mounted) return;
+    final store = ref.read(selectedStoreProvider); // feature: shop-on-store
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Copied "$cleaned" for Blinkit search.')),
+      SnackBar(content: Text('Copied "$cleaned" for ${store.label} search.')),
     );
   }
 
@@ -239,8 +241,9 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     final edits = ref.watch(reorderEditsProvider);
     // feature: shop-on-store
     final shopEnabled = ref.watch(shopOnStoreEnabledProvider);
-    final canFindItems =
-        shopEnabled && ref.watch(selectedStoreProvider).acceptsListFile;
+    final store = ref.watch(selectedStoreProvider);
+    // Every store takes the whole list (Blinkit as a PDF, BigBasket pasted).
+    final canFindItems = shopEnabled;
 
     return Scaffold(
       appBar: AppBar(
@@ -265,11 +268,12 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                         value: _ExportFormat.findItems,
                         child: ListTile(
                           leading: const Icon(Icons.storefront_outlined),
-                          title: Text(
-                            'Find items on '
-                            '${ref.read(selectedStoreProvider).label}',
+                          title: Text('Find items on ${store.label}'),
+                          subtitle: Text(
+                            store.listHandoff == ListHandoff.pdfFile
+                                ? 'Sends the list as a PDF'
+                                : 'Copies the list to paste in Shopping List',
                           ),
-                          subtitle: const Text('Sends the list as a PDF'),
                           contentPadding: EdgeInsets.zero,
                         ),
                       ),
@@ -359,12 +363,18 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
 
           if (widget.compact) {
             // feature: new-layout
+            final offset = shopEnabled ? 1 : 0; // feature: shop-on-store
             return ListView.separated(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              itemCount: entries.length,
+              itemCount: entries.length + offset,
               separatorBuilder: (_, _) => const SizedBox(height: 6),
-              itemBuilder: (context, index) =>
-                  _buildCompactRow(entries[index], edits, shopEnabled),
+              itemBuilder: (context, index) => index < offset
+                  ? const StorePicker()
+                  : _buildCompactRow(
+                      entries[index - offset],
+                      edits,
+                      shopEnabled,
+                    ),
             );
           }
 
@@ -374,6 +384,15 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               if (index == 0) {
+                // feature: shop-on-store
+                if (shopEnabled) {
+                  return StorePicker(
+                    hint:
+                        'Tap ${store.label} on an item to search it there; it '
+                        'gets ticked off. Or use Export > Find items on '
+                        '${store.label}.',
+                  );
+                }
                 return Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -394,9 +413,8 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          shopEnabled // feature: shop-on-store
-                              ? 'Tap Blinkit on an item to search it there; it gets ticked off. Or use Export > Find items on Blinkit.'
-                              : 'Tap an item to copy its name for Blinkit search, or use Export above.',
+                          'Tap an item to copy its name for search, or use '
+                          'Export above.',
                         ),
                       ),
                     ],
@@ -568,8 +586,11 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
   ) {
     final theme = Theme.of(context);
     final unticked = entries.where((e) => !_tickedIds.contains(e.id)).length;
+    final store = ref.watch(selectedStoreProvider);
     final showImport =
-        !_importBannerDismissed && (_sentToStore || _tickedIds.isNotEmpty);
+        store.importsInvoices &&
+        !_importBannerDismissed &&
+        (_sentToStore || _tickedIds.isNotEmpty);
 
     Widget link(IconData icon, String label, _ExportFormat format) =>
         TextButton.icon(
@@ -604,7 +625,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                         color: theme.colorScheme.onSecondaryContainer,
                       ),
                       const SizedBox(width: 8),
-                      const Expanded(child: Text('Got your Blinkit order?')),
+                      Expanded(child: Text('Got your ${store.label} order?')),
                       TextButton(
                         onPressed: () => pickInvoicePdf(context),
                         child: const Text('Import invoice'),
@@ -635,10 +656,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                           }
                         },
                   icon: const Icon(Icons.storefront_outlined),
-                  label: Text(
-                    'Find all on ${ref.read(selectedStoreProvider).label}'
-                    ' ($unticked)',
-                  ),
+                  label: Text('Find all on ${store.label} ($unticked)'),
                 ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,

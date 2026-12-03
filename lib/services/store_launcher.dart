@@ -1,35 +1,57 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Grocery apps the Re-order list can shop on. Only Blinkit for now:
-/// Swiggy Instamart was removed after sharing to it failed on a real phone.
+/// How a store's app takes the whole Re-order list at once.
+enum ListHandoff {
+  /// A shared PDF of the names (Blinkit: "Sharing 1 file with blinkit >
+  /// Find items").
+  pdfFile,
+
+  /// The names pasted into the app's own list screen (BigBasket: "Shopping
+  /// List > Write or paste a list", one product per line).
+  pastedText,
+}
+
+/// Grocery apps the Re-order list can shop on. Swiggy Instamart was removed
+/// after sharing to it failed on a real phone.
 enum GroceryStore {
   blinkit(
     label: 'Blinkit',
     // Blinkit's app (formerly Grofers).
     packages: ['com.grofers.customerapp'],
     homeUrl: 'https://blinkit.com/',
-    acceptsListFile: true,
+    listHandoff: ListHandoff.pdfFile,
+  ),
+  bigbasket(
+    label: 'BigBasket',
+    // Main app first, then BigBasket's quick-delivery app.
+    packages: ['com.bigbasket.mobileapp', 'com.bigbasket.bbinstant'],
+    homeUrl: 'https://www.bigbasket.com/',
+    listHandoff: ListHandoff.pastedText,
   );
 
   const GroceryStore({
     required this.label,
     required this.packages,
     required this.homeUrl,
-    required this.acceptsListFile,
+    required this.listHandoff,
   });
 
   final String label;
   final List<String> packages;
   final String homeUrl;
+  final ListHandoff listHandoff;
 
-  /// Whether the app takes a shared list file and finds the items in it
-  /// (Blinkit: "Sharing 1 file with blinkit > Find items").
-  final bool acceptsListFile;
+  /// Whether Pantry can import this store's invoice PDF afterwards.
+  /// BigBasket invoices aren't supported yet.
+  bool get importsInvoices => this == GroceryStore.blinkit;
 
   /// The store's web search page for [query].
   Uri searchUri(String query) => switch (this) {
     GroceryStore.blinkit => Uri.https('blinkit.com', '/s/', {'q': query}),
+    GroceryStore.bigbasket => Uri.https('www.bigbasket.com', '/ps/', {
+      'q': query,
+    }),
   };
 }
 

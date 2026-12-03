@@ -86,7 +86,7 @@ class AppSettings extends Table {
   IntColumn get reminderMinute => integer().withDefault(const Constant(0))();
   // feature: shop-on-store
   BoolColumn get shopEnabled => boolean().withDefault(const Constant(true))();
-  /// No longer used (Blinkit is the only store); kept to avoid a migration.
+  /// The store the Re-order list shops on: a [GroceryStore] name.
   TextColumn get shopStore =>
       text().withDefault(const Constant('blinkit'))();
   // feature: new-layout

@@ -375,6 +375,15 @@ default export below.
 into Blinkit search, add it to the cart, come back and tick it off. Ticked items stay ticked until the list is
 exported again or the next invoice import restocks them.
 
+**Shop on Blinkit or BigBasket (added 2026-12-03).** The Re-order/Shop list has a "Shop on Blinkit | BigBasket"
+switch (saved in `app_settings.shop_store`). Per item, the store button opens the store's search
+(`blinkit.com/s/?q=…`, `bigbasket.com/ps/?q=…`) in its app if installed, else the website. For the whole list,
+Blinkit gets a shared PDF ("Find items"); BigBasket has no file import, but its in-app **Shopping List** takes a
+pasted list ("Use comma or press enter to separate"), so Pantry copies the names one per line (commas inside a name
+become spaces), explains the step, and opens the BigBasket app. Apps: `com.bigbasket.mobileapp`, then
+`com.bigbasket.bbinstant`. BigBasket invoices can't be imported yet, so the "Got your order? Import invoice" banner
+shows for Blinkit only.
+
 **Not in v1:**
 - A deep link that opens Blinkit search for an item. Blinkit's web search URL could not be checked (403) and its
   app scheme (`grofers://`) is undocumented. Try it on the phone in Task 0b; if a search link opens the app reliably,

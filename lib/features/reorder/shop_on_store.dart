@@ -1,4 +1,4 @@
-// Feature: shop on Blinkit from the Re-order list.
+// Feature: shop on Blinkit or BigBasket from the Re-order list.
 //
 // Turned on/off in Settings ("Shop from Re-order list"). To remove the feature
 // entirely, delete this file and lib/services/store_launcher.dart, then remove
@@ -25,10 +25,19 @@ final storeLauncherProvider = Provider<StoreLauncher>(
   (ref) => const StoreLauncher(),
 );
 
-/// The store the Re-order list shops on (Blinkit is the only one).
-final selectedStoreProvider = Provider<GroceryStore>(
-  (ref) => GroceryStore.blinkit,
-);
+/// The store the Re-order list shops on (saved in settings).
+final selectedStoreProvider = Provider<GroceryStore>((ref) {
+  final saved = ref.watch(settingsProvider).value?.shopStore;
+  return GroceryStore.values.asNameMap()[saved] ?? GroceryStore.blinkit;
+});
+
+/// The list as BigBasket's "Shopping List" box wants it: one product per
+/// line. That box also splits on commas, so commas inside a name become
+/// spaces ("Mint - Cleaned, without roots" stays one product).
+String pastedListText(List<String> names) => [
+  for (final n in names)
+    n.replaceAll(',', ' ').replaceAll(RegExp(r'\s+'), ' ').trim(),
+].where((n) => n.isNotEmpty).join('\n');
 
 void _showResult(
   BuildContext context,
@@ -63,8 +72,9 @@ Future<File> writeShoppingListPdf(Directory dir, List<String> itemNames) async {
   return file;
 }
 
-/// Makes a PDF of [itemNames] and sends it to the selected store's app,
-/// where e.g. Blinkit offers "Find items". The names are also copied.
+/// Hands the whole list to the selected store's app: Blinkit gets a PDF
+/// ("Find items"), BigBasket gets the names to paste into its Shopping List.
+/// The names are copied either way.
 Future<void> findItemsInStore(
   BuildContext context,
   WidgetRef ref,
@@ -74,6 +84,51 @@ Future<void> findItemsInStore(
   final launcher = ref.read(storeLauncherProvider);
   final messenger = ScaffoldMessenger.of(context);
   final names = [for (final n in itemNames) ReorderExporter.cleanName(n)];
+
+  if (store.listHandoff == ListHandoff.pastedText) {
+    await Clipboard.setData(ClipboardData(text: pastedListText(names)));
+    if (!context.mounted) return;
+    // Said before leaving the app: a snackbar would be gone by the time
+    // the user is in the store app.
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.content_paste),
+        title: Text('List copied for ${store.label}'),
+        content: Text(
+          '${names.length} ${names.length == 1 ? 'item is' : 'items are'} '
+          'on the clipboard, one per line.\n\n'
+          'In ${store.label}, open Shopping List and paste them into '
+          '"Add items", then tap Proceed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Open ${store.label}'),
+          ),
+        ],
+      ),
+    );
+    if (go != true) return;
+    final result = await launcher.openHome(store);
+    final message = switch (result) {
+      StoreOpenResult.search || StoreOpenResult.app => null,
+      StoreOpenResult.web =>
+        '${store.label} app not found, so opened its website. '
+            'The list is copied.',
+      StoreOpenResult.none =>
+        "Couldn't open ${store.label}. The list is copied.",
+    };
+    if (message == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    return;
+  }
 
   await Clipboard.setData(ClipboardData(text: names.join('\n')));
   final file = await writeShoppingListPdf(
@@ -94,6 +149,59 @@ Future<void> findItemsInStore(
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// "Shop on [Blinkit | BigBasket]" switch for the Re-order list.
+class StorePicker extends ConsumerWidget {
+  const StorePicker({super.key, this.hint});
+
+  /// Help text under the switch.
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final store = ref.watch(selectedStoreProvider);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'Shop on',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SegmentedButton<GroceryStore>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final s in GroceryStore.values)
+                      ButtonSegment(value: s, label: Text(s.label)),
+                  ],
+                  selected: {store},
+                  onSelectionChanged: (sel) => ref
+                      .read(repositoryProvider)
+                      .updateSettings(shopStore: sel.first.name),
+                ),
+              ),
+            ],
+          ),
+          if (hint != null) ...[
+            const SizedBox(height: 8),
+            Text(hint!, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// Opens the item's search in the selected store. Calls [onOpened] when

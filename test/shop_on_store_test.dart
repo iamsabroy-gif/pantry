@@ -36,6 +36,24 @@ void main() {
       GroceryStore.blinkit.searchUri('Amul Taaza Milk').toString(),
       'https://blinkit.com/s/?q=Amul+Taaza+Milk',
     );
+    expect(
+      GroceryStore.bigbasket.searchUri('Amul Taaza Milk').toString(),
+      'https://www.bigbasket.com/ps/?q=Amul+Taaza+Milk',
+    );
+  });
+
+  test('BigBasket list text: one product per line, no commas inside', () {
+    expect(
+      pastedListText([
+        'Amul Taaza Homogenised Toned Milk',
+        'Mint - Cleaned, without roots 100 g',
+        '  ',
+        'Desi Tomato',
+      ]),
+      'Amul Taaza Homogenised Toned Milk\n'
+      'Mint - Cleaned without roots 100 g\n'
+      'Desi Tomato',
+    );
   });
 
   group('Re-order screen', () {
@@ -44,11 +62,13 @@ void main() {
     final shareCalls = <Map<String, Object?>>[];
     var channelResult = 'search';
     var shareResult = 'app';
+    String? clipboard;
     late Directory shareDir;
 
     setUp(() {
       calls.clear();
       shareCalls.clear();
+      clipboard = null;
       channelResult = 'search';
       shareResult = 'app';
       shareDir = Directory.systemTemp.createTempSync('pantry_share');
@@ -65,7 +85,12 @@ void main() {
         return channelResult;
       });
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, (call) async => null);
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
     });
 
     Future<void> pump(WidgetTester tester, {bool enabled = true}) async {
@@ -139,11 +164,87 @@ void main() {
       expect(find.textContaining('paste it in search'), findsOneWidget);
     });
 
-    testWidgets('no store picker; Blinkit is the only store', (tester) async {
+    testWidgets('store picker: Blinkit by default, BigBasket saved',
+        (tester) async {
       await pump(tester);
-      expect(find.text('Shop on'), findsNothing);
+      expect(find.text('Shop on'), findsOneWidget);
       expect(find.text('Instamart'), findsNothing);
       expect(find.textContaining('Tap Blinkit on an item'), findsOneWidget);
+
+      await tester.tap(find.text('BigBasket'));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Tap BigBasket on an item'), findsOneWidget);
+      final settings = await tester.runAsync(
+        () => db.select(db.appSettings).getSingle(),
+      );
+      expect(settings!.shopStore, 'bigbasket');
+    });
+
+    Future<void> pickBigBasket(WidgetTester tester) async {
+      await tester.tap(find.text('BigBasket'));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('BigBasket item button opens BigBasket search and ticks',
+        (tester) async {
+      await pump(tester);
+      await pickBigBasket(tester);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'BigBasket'));
+      await tester.pumpAndSettle();
+      expect(calls.single['packages'],
+          ['com.bigbasket.mobileapp', 'com.bigbasket.bbinstant']);
+      expect(calls.single['url'],
+          'https://www.bigbasket.com/ps/?q=Amul+Taaza+Toned+Milk');
+      expect(checkbox(tester).value, isTrue);
+    });
+
+    testWidgets('Find items on BigBasket copies the list and opens the app',
+        (tester) async {
+      await pump(tester);
+      await pickBigBasket(tester);
+
+      await tester.tap(find.text('Export'));
+      await tester.pumpAndSettle();
+      expect(find.text('Copies the list to paste in Shopping List'),
+          findsOneWidget);
+      await tester.tap(find.text('Find items on BigBasket'));
+      await tester.pumpAndSettle();
+
+      expect(clipboard, 'Amul Taaza Toned Milk');
+      expect(find.text('List copied for BigBasket'), findsOneWidget);
+      expect(find.textContaining('open Shopping List and paste'),
+          findsOneWidget);
+      expect(calls, isEmpty);
+
+      await tester.tap(find.text('Open BigBasket'));
+      await tester.pumpAndSettle();
+      expect(shareCalls, isEmpty); // no PDF for BigBasket
+      expect(calls.single['url'], 'https://www.bigbasket.com/');
+      expect(calls.single['packages'],
+          ['com.bigbasket.mobileapp', 'com.bigbasket.bbinstant']);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(checkbox(tester).value, isFalse); // nothing bought yet
+    });
+
+    testWidgets('BigBasket not installed: website opens, list still copied',
+        (tester) async {
+      await pump(tester);
+      await pickBigBasket(tester);
+      channelResult = 'web';
+
+      await tester.tap(find.text('Export'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Find items on BigBasket'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open BigBasket'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('BigBasket app not found'), findsOneWidget);
     });
 
     testWidgets('nothing opened: item stays unticked', (tester) async {
