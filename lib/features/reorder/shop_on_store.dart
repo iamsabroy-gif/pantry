@@ -99,10 +99,18 @@ Future<void> findItemsInStore(
 /// Opens the item's search in the selected store. Calls [onOpened] when
 /// something opened (so the list can tick the item off).
 class ShopItemButton extends ConsumerWidget {
-  const ShopItemButton({super.key, required this.name, required this.onOpened});
+  const ShopItemButton({
+    super.key,
+    required this.name,
+    required this.onOpened,
+    this.compact = false,
+  });
 
   final String name;
   final VoidCallback onOpened;
+
+  /// Icon only (feature: new-layout).
+  final bool compact;
 
   Future<void> _shop(BuildContext context, WidgetRef ref) async {
     final store = ref.read(selectedStoreProvider);
@@ -118,6 +126,14 @@ class ShopItemButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(selectedStoreProvider);
+    if (compact) {
+      return IconButton.filledTonal(
+        visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+        onPressed: () => _shop(context, ref),
+        icon: const Icon(Icons.shopping_bag_outlined, size: 18),
+        tooltip: 'Search on ${store.label}',
+      );
+    }
     return FilledButton.tonalIcon(
       onPressed: () => _shop(context, ref),
       icon: const Icon(Icons.shopping_bag_outlined, size: 18),

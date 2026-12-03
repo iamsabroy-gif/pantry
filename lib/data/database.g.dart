@@ -2468,6 +2468,21 @@ class $AppSettingsTable extends AppSettings
     requiredDuringInsert: false,
     defaultValue: const Constant('blinkit'),
   );
+  static const VerificationMeta _newLayoutMeta = const VerificationMeta(
+    'newLayout',
+  );
+  @override
+  late final GeneratedColumn<bool> newLayout = GeneratedColumn<bool>(
+    'new_layout',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("new_layout" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2476,6 +2491,7 @@ class $AppSettingsTable extends AppSettings
     reminderMinute,
     shopEnabled,
     shopStore,
+    newLayout,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2534,6 +2550,12 @@ class $AppSettingsTable extends AppSettings
         shopStore.isAcceptableOrUnknown(data['shop_store']!, _shopStoreMeta),
       );
     }
+    if (data.containsKey('new_layout')) {
+      context.handle(
+        _newLayoutMeta,
+        newLayout.isAcceptableOrUnknown(data['new_layout']!, _newLayoutMeta),
+      );
+    }
     return context;
   }
 
@@ -2567,6 +2589,10 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.string,
         data['${effectivePrefix}shop_store'],
       )!,
+      newLayout: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}new_layout'],
+      )!,
     );
   }
 
@@ -2583,8 +2609,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final int reminderMinute;
   final bool shopEnabled;
 
-  /// Store the Re-order list shops on: 'blinkit' or 'instamart'.
+  /// No longer used (Blinkit is the only store); kept to avoid a migration.
   final String shopStore;
+  final bool newLayout;
   const AppSetting({
     required this.id,
     required this.notificationsEnabled,
@@ -2592,6 +2619,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     required this.reminderMinute,
     required this.shopEnabled,
     required this.shopStore,
+    required this.newLayout,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2602,6 +2630,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     map['reminder_minute'] = Variable<int>(reminderMinute);
     map['shop_enabled'] = Variable<bool>(shopEnabled);
     map['shop_store'] = Variable<String>(shopStore);
+    map['new_layout'] = Variable<bool>(newLayout);
     return map;
   }
 
@@ -2613,6 +2642,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       reminderMinute: Value(reminderMinute),
       shopEnabled: Value(shopEnabled),
       shopStore: Value(shopStore),
+      newLayout: Value(newLayout),
     );
   }
 
@@ -2630,6 +2660,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       reminderMinute: serializer.fromJson<int>(json['reminderMinute']),
       shopEnabled: serializer.fromJson<bool>(json['shopEnabled']),
       shopStore: serializer.fromJson<String>(json['shopStore']),
+      newLayout: serializer.fromJson<bool>(json['newLayout']),
     );
   }
   @override
@@ -2642,6 +2673,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'reminderMinute': serializer.toJson<int>(reminderMinute),
       'shopEnabled': serializer.toJson<bool>(shopEnabled),
       'shopStore': serializer.toJson<String>(shopStore),
+      'newLayout': serializer.toJson<bool>(newLayout),
     };
   }
 
@@ -2652,6 +2684,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     int? reminderMinute,
     bool? shopEnabled,
     String? shopStore,
+    bool? newLayout,
   }) => AppSetting(
     id: id ?? this.id,
     notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
@@ -2659,6 +2692,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     reminderMinute: reminderMinute ?? this.reminderMinute,
     shopEnabled: shopEnabled ?? this.shopEnabled,
     shopStore: shopStore ?? this.shopStore,
+    newLayout: newLayout ?? this.newLayout,
   );
   AppSetting copyWithCompanion(AppSettingsCompanion data) {
     return AppSetting(
@@ -2676,6 +2710,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ? data.shopEnabled.value
           : this.shopEnabled,
       shopStore: data.shopStore.present ? data.shopStore.value : this.shopStore,
+      newLayout: data.newLayout.present ? data.newLayout.value : this.newLayout,
     );
   }
 
@@ -2687,7 +2722,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('reminderHour: $reminderHour, ')
           ..write('reminderMinute: $reminderMinute, ')
           ..write('shopEnabled: $shopEnabled, ')
-          ..write('shopStore: $shopStore')
+          ..write('shopStore: $shopStore, ')
+          ..write('newLayout: $newLayout')
           ..write(')'))
         .toString();
   }
@@ -2700,6 +2736,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     reminderMinute,
     shopEnabled,
     shopStore,
+    newLayout,
   );
   @override
   bool operator ==(Object other) =>
@@ -2710,7 +2747,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.reminderHour == this.reminderHour &&
           other.reminderMinute == this.reminderMinute &&
           other.shopEnabled == this.shopEnabled &&
-          other.shopStore == this.shopStore);
+          other.shopStore == this.shopStore &&
+          other.newLayout == this.newLayout);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
@@ -2720,6 +2758,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<int> reminderMinute;
   final Value<bool> shopEnabled;
   final Value<String> shopStore;
+  final Value<bool> newLayout;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.notificationsEnabled = const Value.absent(),
@@ -2727,6 +2766,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.reminderMinute = const Value.absent(),
     this.shopEnabled = const Value.absent(),
     this.shopStore = const Value.absent(),
+    this.newLayout = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -2735,6 +2775,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.reminderMinute = const Value.absent(),
     this.shopEnabled = const Value.absent(),
     this.shopStore = const Value.absent(),
+    this.newLayout = const Value.absent(),
   });
   static Insertable<AppSetting> custom({
     Expression<int>? id,
@@ -2743,6 +2784,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Expression<int>? reminderMinute,
     Expression<bool>? shopEnabled,
     Expression<String>? shopStore,
+    Expression<bool>? newLayout,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2752,6 +2794,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       if (reminderMinute != null) 'reminder_minute': reminderMinute,
       if (shopEnabled != null) 'shop_enabled': shopEnabled,
       if (shopStore != null) 'shop_store': shopStore,
+      if (newLayout != null) 'new_layout': newLayout,
     });
   }
 
@@ -2762,6 +2805,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<int>? reminderMinute,
     Value<bool>? shopEnabled,
     Value<String>? shopStore,
+    Value<bool>? newLayout,
   }) {
     return AppSettingsCompanion(
       id: id ?? this.id,
@@ -2770,6 +2814,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       reminderMinute: reminderMinute ?? this.reminderMinute,
       shopEnabled: shopEnabled ?? this.shopEnabled,
       shopStore: shopStore ?? this.shopStore,
+      newLayout: newLayout ?? this.newLayout,
     );
   }
 
@@ -2794,6 +2839,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (shopStore.present) {
       map['shop_store'] = Variable<String>(shopStore.value);
     }
+    if (newLayout.present) {
+      map['new_layout'] = Variable<bool>(newLayout.value);
+    }
     return map;
   }
 
@@ -2805,7 +2853,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('reminderHour: $reminderHour, ')
           ..write('reminderMinute: $reminderMinute, ')
           ..write('shopEnabled: $shopEnabled, ')
-          ..write('shopStore: $shopStore')
+          ..write('shopStore: $shopStore, ')
+          ..write('newLayout: $newLayout')
           ..write(')'))
         .toString();
   }
@@ -4857,6 +4906,7 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<int> reminderMinute,
       Value<bool> shopEnabled,
       Value<String> shopStore,
+      Value<bool> newLayout,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
     AppSettingsCompanion Function({
@@ -4866,6 +4916,7 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<int> reminderMinute,
       Value<bool> shopEnabled,
       Value<String> shopStore,
+      Value<bool> newLayout,
     });
 
 class $$AppSettingsTableFilterComposer
@@ -4904,6 +4955,11 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<String> get shopStore => $composableBuilder(
     column: $table.shopStore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get newLayout => $composableBuilder(
+    column: $table.newLayout,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4946,6 +5002,11 @@ class $$AppSettingsTableOrderingComposer
     column: $table.shopStore,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get newLayout => $composableBuilder(
+    column: $table.newLayout,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppSettingsTableAnnotationComposer
@@ -4982,6 +5043,9 @@ class $$AppSettingsTableAnnotationComposer
 
   GeneratedColumn<String> get shopStore =>
       $composableBuilder(column: $table.shopStore, builder: (column) => column);
+
+  GeneratedColumn<bool> get newLayout =>
+      $composableBuilder(column: $table.newLayout, builder: (column) => column);
 }
 
 class $$AppSettingsTableTableManager
@@ -5021,6 +5085,7 @@ class $$AppSettingsTableTableManager
                 Value<int> reminderMinute = const Value.absent(),
                 Value<bool> shopEnabled = const Value.absent(),
                 Value<String> shopStore = const Value.absent(),
+                Value<bool> newLayout = const Value.absent(),
               }) => AppSettingsCompanion(
                 id: id,
                 notificationsEnabled: notificationsEnabled,
@@ -5028,6 +5093,7 @@ class $$AppSettingsTableTableManager
                 reminderMinute: reminderMinute,
                 shopEnabled: shopEnabled,
                 shopStore: shopStore,
+                newLayout: newLayout,
               ),
           createCompanionCallback:
               ({
@@ -5037,6 +5103,7 @@ class $$AppSettingsTableTableManager
                 Value<int> reminderMinute = const Value.absent(),
                 Value<bool> shopEnabled = const Value.absent(),
                 Value<String> shopStore = const Value.absent(),
+                Value<bool> newLayout = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
                 notificationsEnabled: notificationsEnabled,
@@ -5044,6 +5111,7 @@ class $$AppSettingsTableTableManager
                 reminderMinute: reminderMinute,
                 shopEnabled: shopEnabled,
                 shopStore: shopStore,
+                newLayout: newLayout,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../domain/reorder_exporter.dart';
 import '../../domain/units.dart';
 import '../../services/reorder_image_renderer.dart';
+import '../inventory/inventory_screen.dart' show pickInvoicePdf;
 import '../providers.dart';
 import 'reorder_list_state.dart';
 import 'shop_on_store.dart'; // feature: shop-on-store
@@ -22,7 +23,11 @@ enum _ExportFormat {
 }
 
 class ReorderScreen extends ConsumerStatefulWidget {
-  const ReorderScreen({super.key});
+  const ReorderScreen({super.key, this.compact = false});
+
+  /// feature: new-layout. The "Shop" tab: compact rows and a "Find all on
+  /// Blinkit" button at the bottom instead of the Export menu.
+  final bool compact;
 
   @override
   ConsumerState<ReorderScreen> createState() => _ReorderScreenState();
@@ -32,10 +37,50 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
   final Set<String> _tickedIds = {};
   final Map<String, int> _packsOverride = {};
 
+  /// feature: new-layout. Set after the list was sent to Blinkit.
+  bool _sentToStore = false;
+  bool _importBannerDismissed = false;
+
+  void _changePacks(
+    ({String id, String name, String subtitle, int packs, bool isCustom}) entry,
+    ReorderEdits edits,
+    int delta,
+  ) {
+    setState(() {
+      if (entry.isCustom) {
+        edits.custom.firstWhere((c) => c.id == entry.id).packs =
+            entry.packs + delta;
+      } else {
+        _packsOverride[entry.id] = entry.packs + delta;
+      }
+    });
+  }
+
+  void _removeEntry(
+    ({String id, String name, String subtitle, int packs, bool isCustom}) entry,
+  ) {
+    ref
+        .read(reorderEditsProvider.notifier)
+        .remove(entry.id, isCustom: entry.isCustom);
+    setState(() => _tickedIds.remove(entry.id));
+  }
+
+  void _setTicked(String id, bool ticked) {
+    setState(() {
+      if (ticked) {
+        _tickedIds.add(id);
+      } else {
+        _tickedIds.remove(id);
+      }
+    });
+  }
+
   List<({String id, String name, String subtitle, int packs, bool isCustom})>
-      _buildEntries(List<dynamic> repoItems, ReorderEdits edits) {
+  _buildEntries(List<dynamic> repoItems, ReorderEdits edits) {
     final entries =
-        <({String id, String name, String subtitle, int packs, bool isCustom})>[];
+        <
+          ({String id, String name, String subtitle, int packs, bool isCustom})
+        >[];
 
     for (final item in repoItems) {
       final id = item.product.id as String;
@@ -120,7 +165,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
   Future<void> _export(
     _ExportFormat format,
     List<({String id, String name, String subtitle, int packs, bool isCustom})>
-        entries,
+    entries,
   ) async {
     final inputs = entries
         .map(
@@ -179,10 +224,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
           files.add(XFile(file.path, mimeType: 'image/png'));
         }
         await SharePlus.instance.share(
-          ShareParams(
-            files: files,
-            subject: 'Pantry re-order list',
-          ),
+          ShareParams(files: files, subject: 'Pantry re-order list'),
         );
     }
 
@@ -202,78 +244,91 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Re-order'),
+        title: Text(widget.compact ? 'Shop' : 'Re-order'),
         actions: [
           IconButton(
             onPressed: _addCustomItem,
             icon: const Icon(Icons.add),
             tooltip: 'Add item',
           ),
-          reorderAsync.maybeWhen(
-            data: (repoItems) {
-              final entries = _buildEntries(repoItems, edits);
-              if (entries.isEmpty) return const SizedBox.shrink();
-              return PopupMenuButton<_ExportFormat>(
-                onSelected: (fmt) => _export(fmt, entries),
-                itemBuilder: (context) => [
-                  // feature: shop-on-store
-                  if (canFindItems) ...[
-                    PopupMenuItem(
-                      value: _ExportFormat.findItems,
-                      child: ListTile(
-                        leading: const Icon(Icons.storefront_outlined),
-                        title: Text(
-                          'Find items on '
-                          '${ref.read(selectedStoreProvider).label}',
+          if (!widget.compact)
+            reorderAsync.maybeWhen(
+              data: (repoItems) {
+                final entries = _buildEntries(repoItems, edits);
+                if (entries.isEmpty) return const SizedBox.shrink();
+                return PopupMenuButton<_ExportFormat>(
+                  onSelected: (fmt) => _export(fmt, entries),
+                  itemBuilder: (context) => [
+                    // feature: shop-on-store
+                    if (canFindItems) ...[
+                      PopupMenuItem(
+                        value: _ExportFormat.findItems,
+                        child: ListTile(
+                          leading: const Icon(Icons.storefront_outlined),
+                          title: Text(
+                            'Find items on '
+                            '${ref.read(selectedStoreProvider).label}',
+                          ),
+                          subtitle: const Text('Sends the list as a PDF'),
+                          contentPadding: EdgeInsets.zero,
                         ),
-                        subtitle: const Text('Sends the list as a PDF'),
+                      ),
+                      const PopupMenuDivider(),
+                    ],
+                    const PopupMenuItem(
+                      value: _ExportFormat.png,
+                      child: ListTile(
+                        leading: Icon(Icons.image_outlined),
+                        title: Text('Export as photo (.png)'),
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),
-                    const PopupMenuDivider(),
+                    const PopupMenuItem(
+                      value: _ExportFormat.txt,
+                      child: ListTile(
+                        leading: Icon(Icons.description_outlined),
+                        title: Text('Export as text file (.txt)'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: _ExportFormat.copy,
+                      child: ListTile(
+                        leading: Icon(Icons.copy),
+                        title: Text('Copy text'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
                   ],
-                  const PopupMenuItem(
-                    value: _ExportFormat.png,
-                    child: ListTile(
-                      leading: Icon(Icons.image_outlined),
-                      title: Text('Export as photo (.png)'),
-                      contentPadding: EdgeInsets.zero,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.ios_share, size: 20),
+                        SizedBox(width: 4),
+                        Text('Export'),
+                      ],
                     ),
                   ),
-                  const PopupMenuItem(
-                    value: _ExportFormat.txt,
-                    child: ListTile(
-                      leading: Icon(Icons.description_outlined),
-                      title: Text('Export as text file (.txt)'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: _ExportFormat.copy,
-                    child: ListTile(
-                      leading: Icon(Icons.copy),
-                      title: Text('Copy text'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                ],
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.ios_share, size: 20),
-                      SizedBox(width: 4),
-                      Text('Export'),
-                    ],
-                  ),
-                ),
-              );
-            },
-            orElse: () => const SizedBox.shrink(),
-          ),
+                );
+              },
+              orElse: () => const SizedBox.shrink(),
+            ),
         ],
       ),
+      bottomNavigationBar:
+          widget
+              .compact // feature: new-layout
+          ? reorderAsync.maybeWhen(
+              data: (repoItems) {
+                final entries = _buildEntries(repoItems, edits);
+                if (entries.isEmpty) return null;
+                return _buildShopBar(entries, canFindItems);
+              },
+              orElse: () => null,
+            )
+          : null,
       body: reorderAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
@@ -302,6 +357,17 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
             );
           }
 
+          if (widget.compact) {
+            // feature: new-layout
+            return ListView.separated(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              itemCount: entries.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 6),
+              itemBuilder: (context, index) =>
+                  _buildCompactRow(entries[index], edits, shopEnabled),
+            );
+          }
+
           return ListView.separated(
             padding: const EdgeInsets.all(12),
             itemCount: entries.length + 1,
@@ -314,9 +380,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .primaryContainer
+                    color: Theme.of(context).colorScheme.primaryContainer
                         .withValues(alpha: 0.45),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -343,78 +407,43 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
               final ticked = _tickedIds.contains(entry.id);
 
               final tile = ListTile(
-                  onTap: () => _copySingleName(entry.name),
-                  leading: Checkbox(
-                    value: ticked,
-                    onChanged: (val) {
-                      setState(() {
-                        if (val == true) {
-                          _tickedIds.add(entry.id);
-                        } else {
-                          _tickedIds.remove(entry.id);
-                        }
-                      });
-                    },
-                  ),
-                  title: Text(
-                    ReorderExporter.cleanName(entry.name),
-                    style: ticked
-                        ? const TextStyle(
-                            decoration: TextDecoration.lineThrough,
-                          )
-                        : const TextStyle(fontWeight: FontWeight.w500),
-                  ),
-                  subtitle: Text(entry.subtitle),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.remove_circle_outline, size: 20),
-                        onPressed: entry.packs > 1
-                            ? () {
-                                setState(() {
-                                  if (entry.isCustom) {
-                                    edits.custom
-                                        .firstWhere((c) => c.id == entry.id)
-                                        .packs = entry.packs - 1;
-                                  } else {
-                                    _packsOverride[entry.id] = entry.packs - 1;
-                                  }
-                                });
-                              }
-                            : null,
-                      ),
-                      Text(
-                        '${entry.packs}',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.add_circle_outline, size: 20),
-                        onPressed: () {
-                          setState(() {
-                            if (entry.isCustom) {
-                              edits.custom
-                                  .firstWhere((c) => c.id == entry.id)
-                                  .packs = entry.packs + 1;
-                            } else {
-                              _packsOverride[entry.id] = entry.packs + 1;
-                            }
-                          });
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close, size: 18),
-                        tooltip: 'Remove from list',
-                        onPressed: () {
-                          ref
-                              .read(reorderEditsProvider.notifier)
-                              .remove(entry.id, isCustom: entry.isCustom);
-                          setState(() => _tickedIds.remove(entry.id));
-                        },
-                      ),
-                    ],
-                  ),
-                );
+                onTap: () => _copySingleName(entry.name),
+                leading: Checkbox(
+                  value: ticked,
+                  onChanged: (val) => _setTicked(entry.id, val == true),
+                ),
+                title: Text(
+                  ReorderExporter.cleanName(entry.name),
+                  style: ticked
+                      ? const TextStyle(decoration: TextDecoration.lineThrough)
+                      : const TextStyle(fontWeight: FontWeight.w500),
+                ),
+                subtitle: Text(entry.subtitle),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.remove_circle_outline, size: 20),
+                      onPressed: entry.packs > 1
+                          ? () => _changePacks(entry, edits, -1)
+                          : null,
+                    ),
+                    Text(
+                      '${entry.packs}',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add_circle_outline, size: 20),
+                      onPressed: () => _changePacks(entry, edits, 1),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      tooltip: 'Remove from list',
+                      onPressed: () => _removeEntry(entry),
+                    ),
+                  ],
+                ),
+              );
 
               return Card(
                 margin: EdgeInsets.zero,
@@ -444,6 +473,184 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
             },
           );
         },
+      ),
+    );
+  }
+
+  // feature: new-layout
+  Widget _buildCompactRow(
+    ({String id, String name, String subtitle, int packs, bool isCustom}) entry,
+    ReorderEdits edits,
+    bool shopEnabled,
+  ) {
+    final theme = Theme.of(context);
+    final ticked = _tickedIds.contains(entry.id);
+    const dense = VisualDensity(horizontal: -4, vertical: -4);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _setTicked(entry.id, !ticked),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Row(
+            children: [
+              Checkbox(
+                value: ticked,
+                onChanged: (val) => _setTicked(entry.id, val == true),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      ReorderExporter.cleanName(entry.name),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ticked
+                          ? TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            )
+                          : const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      entry.subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                visualDensity: dense,
+                icon: const Icon(Icons.remove, size: 18),
+                tooltip: 'Fewer packs',
+                onPressed: entry.packs > 1
+                    ? () => _changePacks(entry, edits, -1)
+                    : null,
+              ),
+              Text('${entry.packs}', style: theme.textTheme.titleSmall),
+              IconButton(
+                visualDensity: dense,
+                icon: const Icon(Icons.add, size: 18),
+                tooltip: 'More packs',
+                onPressed: () => _changePacks(entry, edits, 1),
+              ),
+              if (shopEnabled) // feature: shop-on-store
+                ShopItemButton(
+                  name: entry.name,
+                  compact: true,
+                  onOpened: () {
+                    if (mounted) setState(() => _tickedIds.add(entry.id));
+                  },
+                ),
+              IconButton(
+                visualDensity: dense,
+                icon: const Icon(Icons.close, size: 18),
+                tooltip: 'Remove from list',
+                onPressed: () => _removeEntry(entry),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // feature: new-layout
+  Widget _buildShopBar(
+    List<({String id, String name, String subtitle, int packs, bool isCustom})>
+    entries,
+    bool canFindItems,
+  ) {
+    final theme = Theme.of(context);
+    final unticked = entries.where((e) => !_tickedIds.contains(e.id)).length;
+    final showImport =
+        !_importBannerDismissed && (_sentToStore || _tickedIds.isNotEmpty);
+
+    Widget link(IconData icon, String label, _ExportFormat format) =>
+        TextButton.icon(
+          onPressed: () => _export(format, entries),
+          icon: Icon(icon, size: 18),
+          label: Text(label),
+        );
+
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (showImport)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(left: 12),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.receipt_long_outlined,
+                        size: 18,
+                        color: theme.colorScheme.onSecondaryContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(child: Text('Got your Blinkit order?')),
+                      TextButton(
+                        onPressed: () => pickInvoicePdf(context),
+                        child: const Text('Import invoice'),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        tooltip: 'Dismiss',
+                        onPressed: () =>
+                            setState(() => _importBannerDismissed = true),
+                      ),
+                    ],
+                  ),
+                ),
+              if (canFindItems) // feature: shop-on-store
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: unticked == 0
+                      ? null
+                      : () async {
+                          await _export(_ExportFormat.findItems, entries);
+                          if (mounted) {
+                            setState(() {
+                              _sentToStore = true;
+                              _importBannerDismissed = false;
+                            });
+                          }
+                        },
+                  icon: const Icon(Icons.storefront_outlined),
+                  label: Text(
+                    'Find all on ${ref.read(selectedStoreProvider).label}'
+                    ' ($unticked)',
+                  ),
+                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  link(Icons.copy, 'Copy', _ExportFormat.copy),
+                  link(Icons.image_outlined, 'Photo', _ExportFormat.png),
+                  link(Icons.description_outlined, 'Text', _ExportFormat.txt),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

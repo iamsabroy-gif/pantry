@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/auth/sign_in_screen.dart';
 import 'features/import/review_screen.dart';
 import 'features/inventory/inventory_screen.dart';
+import 'features/new_layout/common.dart'; // feature: new-layout
+import 'features/new_layout/new_layout_home.dart'; // feature: new-layout
 import 'features/orders/orders_screen.dart';
 import 'features/providers.dart';
 import 'features/reorder/reorder_list_state.dart';
@@ -164,6 +166,8 @@ class _PantryAppState extends ConsumerState<PantryApp>
   }
 
   Widget _home(List<Widget> pages, int useSoonCount, int reorderCount) {
+    // feature: new-layout
+    if (ref.watch(newLayoutEnabledProvider)) return const NewLayoutHome();
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: NavigationBar(

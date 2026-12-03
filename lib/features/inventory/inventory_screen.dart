@@ -32,46 +32,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     super.dispose();
   }
 
-  Future<void> _pickInvoicePdf(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-    final files = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['pdf'],
-    );
-    if (files.isEmpty) return;
+  Future<void> _pickInvoicePdf(BuildContext context) => pickInvoicePdf(context);
 
-    final file = files.first;
-    final bytes = file.path != null
-        ? await File(file.path!).readAsBytes()
-        : await file.xFile.readAsBytes();
-    if (!context.mounted) return;
-    if (bytes.isEmpty) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text("Couldn't read the selected file.")),
-      );
-      return;
-    }
-
-    navigator.push(
-      MaterialPageRoute(
-        builder: (_) => ReviewScreen(pdfBytes: bytes),
-      ),
-    );
-  }
-
-  Future<void> _openManualAddSheet(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _ManualAddSheet(
-        onAdd: (item) async {
-          await ref.read(repositoryProvider).addManualItem(item: item);
-          await ref.read(reminderServiceProvider).rescheduleAll();
-        },
-      ),
-    );
-  }
+  Future<void> _openManualAddSheet(BuildContext context) =>
+      openManualAddSheet(context, ref);
 
   List<ProductWithBatches> _filterQuery(List<ProductWithBatches> items) {
     final q = _query.trim().toLowerCase();
@@ -420,138 +384,8 @@ class _InventoryRow extends ConsumerWidget {
     return '$days days left';
   }
 
-  Future<void> _showUseSomeSheet(BuildContext context, WidgetRef ref) async {
-    final total = item.totalRemainingInDefaultUnit();
-    final unit = item.product.defaultUnit;
-    final customController = TextEditingController();
-    var selectedUnit = unit;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetCtx) => StatefulBuilder(
-        builder: (sheetCtx, setSheetState) {
-          Future<void> applyConsume(double amount, String u) async {
-            final actions = StockActions(context, ref);
-            final usedAll = (PantryUnits.convert(amount, u, unit) ?? 0) >=
-                total - 1e-6;
-            if (sheetCtx.mounted) Navigator.pop(sheetCtx);
-            await actions.run(
-              (repo) => repo.consumeProductFifo(item.product.id, amount, u),
-              message: usedAll
-                  ? '${item.product.name} marked as used up.'
-                  : 'Used ${PantryUnits.formatQuantity(amount, u)} of ${item.product.name}.',
-            );
-          }
-
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              0,
-              20,
-              24 + MediaQuery.of(sheetCtx).viewInsets.bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Use ${item.product.name}',
-                  style: Theme.of(sheetCtx)
-                      .textTheme
-                      .titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Available: ${item.formattedRemaining()}',
-                  style: Theme.of(sheetCtx).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(sheetCtx).colorScheme.onSurfaceVariant,
-                      ),
-                ),
-                const SizedBox(height: 16),
-                if (total > 0) ...[
-                  Text(
-                    'Quick amount',
-                    style: Theme.of(sheetCtx).textTheme.labelMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      ActionChip(
-                        label: Text(
-                          '¼ (${PantryUnits.formatQuantity(total * 0.25, unit)})',
-                        ),
-                        onPressed: () => applyConsume(total * 0.25, unit),
-                      ),
-                      ActionChip(
-                        label: Text(
-                          '½ (${PantryUnits.formatQuantity(total * 0.5, unit)})',
-                        ),
-                        onPressed: () => applyConsume(total * 0.5, unit),
-                      ),
-                      ActionChip(
-                        label: const Text('All'),
-                        onPressed: () => applyConsume(total, unit),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: customController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Custom amount',
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    DropdownButton<String>(
-                      value: selectedUnit,
-                      items: PantryUnits.all
-                          .where((u) => PantryUnits.canConvert(u, unit))
-                          .map(
-                            (u) => DropdownMenuItem(
-                              value: u,
-                              child: Text(PantryUnits.display(u)),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setSheetState(() => selectedUnit = val);
-                        }
-                      },
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: () {
-                        final amount =
-                            double.tryParse(customController.text.trim());
-                        if (amount != null && amount > 0) {
-                          applyConsume(amount, selectedUnit);
-                        }
-                      },
-                      child: const Text('Use'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-    customController.dispose();
-  }
+  Future<void> _showUseSomeSheet(BuildContext context, WidgetRef ref) =>
+      showUseSomeSheet(context, ref, item);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -886,4 +720,185 @@ class _ManualAddSheetState extends ConsumerState<_ManualAddSheet> {
       ),
     );
   }
+}
+
+/// Lets the user pick a Blinkit invoice PDF and opens the review screen.
+Future<void> pickInvoicePdf(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
+  final files = await FilePicker.pickFiles(
+    type: FileType.custom,
+    allowedExtensions: const ['pdf'],
+  );
+  if (files.isEmpty) return;
+
+  final file = files.first;
+  final bytes = file.path != null
+      ? await File(file.path!).readAsBytes()
+      : await file.xFile.readAsBytes();
+  if (!context.mounted) return;
+  if (bytes.isEmpty) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text("Couldn't read the selected file.")),
+    );
+    return;
+  }
+
+  navigator.push(
+    MaterialPageRoute(
+      builder: (_) => ReviewScreen(pdfBytes: bytes),
+    ),
+  );
+}
+
+/// Sheet for adding an item by hand.
+Future<void> openManualAddSheet(BuildContext context, WidgetRef ref) async {
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => _ManualAddSheet(
+      onAdd: (item) async {
+        await ref.read(repositoryProvider).addManualItem(item: item);
+        await ref.read(reminderServiceProvider).rescheduleAll();
+      },
+    ),
+  );
+}
+
+/// Sheet for using part (or all) of [item], with Undo.
+Future<void> showUseSomeSheet(
+  BuildContext context,
+  WidgetRef ref,
+  ProductWithBatches item,
+) async {
+  final total = item.totalRemainingInDefaultUnit();
+  final unit = item.product.defaultUnit;
+  final customController = TextEditingController();
+  var selectedUnit = unit;
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetCtx) => StatefulBuilder(
+      builder: (sheetCtx, setSheetState) {
+        Future<void> applyConsume(double amount, String u) async {
+          final actions = StockActions(context, ref);
+          final usedAll = (PantryUnits.convert(amount, u, unit) ?? 0) >=
+              total - 1e-6;
+          if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+          await actions.run(
+            (repo) => repo.consumeProductFifo(item.product.id, amount, u),
+            message: usedAll
+                ? '${item.product.name} marked as used up.'
+                : 'Used ${PantryUnits.formatQuantity(amount, u)} of ${item.product.name}.',
+          );
+        }
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            0,
+            20,
+            24 + MediaQuery.of(sheetCtx).viewInsets.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Use ${item.product.name}',
+                style: Theme.of(sheetCtx)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Available: ${item.formattedRemaining()}',
+                style: Theme.of(sheetCtx).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(sheetCtx).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: 16),
+              if (total > 0) ...[
+                Text(
+                  'Quick amount',
+                  style: Theme.of(sheetCtx).textTheme.labelMedium,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ActionChip(
+                      label: Text(
+                        '¼ (${PantryUnits.formatQuantity(total * 0.25, unit)})',
+                      ),
+                      onPressed: () => applyConsume(total * 0.25, unit),
+                    ),
+                    ActionChip(
+                      label: Text(
+                        '½ (${PantryUnits.formatQuantity(total * 0.5, unit)})',
+                      ),
+                      onPressed: () => applyConsume(total * 0.5, unit),
+                    ),
+                    ActionChip(
+                      label: const Text('All'),
+                      onPressed: () => applyConsume(total, unit),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: customController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Custom amount',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  DropdownButton<String>(
+                    value: selectedUnit,
+                    items: PantryUnits.all
+                        .where((u) => PantryUnits.canConvert(u, unit))
+                        .map(
+                          (u) => DropdownMenuItem(
+                            value: u,
+                            child: Text(PantryUnits.display(u)),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setSheetState(() => selectedUnit = val);
+                      }
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () {
+                      final amount =
+                          double.tryParse(customController.text.trim());
+                      if (amount != null && amount > 0) {
+                        applyConsume(amount, selectedUnit);
+                      }
+                    },
+                    child: const Text('Use'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+  customController.dispose();
 }

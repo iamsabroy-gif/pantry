@@ -89,6 +89,8 @@ class AppSettings extends Table {
   /// No longer used (Blinkit is the only store); kept to avoid a migration.
   TextColumn get shopStore =>
       text().withDefault(const Constant('blinkit'))();
+  // feature: new-layout
+  BoolColumn get newLayout => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -104,7 +106,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -134,6 +136,10 @@ class AppDatabase extends _$AppDatabase {
             // feature: shop-on-store
             await m.addColumn(appSettings, appSettings.shopEnabled);
             await m.addColumn(appSettings, appSettings.shopStore);
+          }
+          if (from < 5) {
+            // feature: new-layout
+            await m.addColumn(appSettings, appSettings.newLayout);
           }
         },
       );

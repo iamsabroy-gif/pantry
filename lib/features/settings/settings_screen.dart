@@ -25,6 +25,19 @@ class SettingsScreen extends ConsumerWidget {
 
           return ListView(
             children: [
+              // feature: new-layout
+              SwitchListTile(
+                secondary: const Icon(Icons.auto_awesome_outlined),
+                title: const Text('New layout'),
+                subtitle: const Text(
+                  'Today, Pantry and Shop tabs. Turn off for the classic layout.',
+                ),
+                value: settings.newLayout,
+                onChanged: (enabled) => ref
+                    .read(repositoryProvider)
+                    .updateSettings(newLayout: enabled),
+              ),
+              const Divider(),
               SwitchListTile(
                 title: const Text('Daily use-soon reminders'),
                 subtitle: const Text(
