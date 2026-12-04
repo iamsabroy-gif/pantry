@@ -64,14 +64,15 @@ class ConsumptionEvents extends Table {
   TextColumn get productId =>
       text().references(Products, #id, onDelete: KeyAction.cascade)();
   TextColumn get batchId => text().nullable().references(
-        StockBatches,
-        #id,
-        onDelete: KeyAction.setNull,
-      )();
+    StockBatches,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get kind => text()(); // 'used' or 'wasted'
   /// In [unit]. Negative when a manual edit raised the remaining amount.
   RealColumn get amount => real()();
   TextColumn get unit => text()();
+
   /// Share of the batch price this amount represents.
   IntColumn get valuePaise => integer().nullable()();
   DateTimeColumn get occurredAt => dateTime()();
@@ -88,17 +89,19 @@ class AppSettings extends Table {
   IntColumn get reminderMinute => integer().withDefault(const Constant(0))();
   // feature: shop-on-store
   BoolColumn get shopEnabled => boolean().withDefault(const Constant(true))();
+
   /// The store the Re-order list shops on: a [GroceryStore] name.
-  TextColumn get shopStore =>
-      text().withDefault(const Constant('blinkit'))();
+  TextColumn get shopStore => text().withDefault(const Constant('blinkit'))();
   // Unused since the classic layout was removed; kept so no migration is
   // needed.
   BoolColumn get newLayout => boolean().withDefault(const Constant(false))();
   // Online features (sign-in and family sharing). Off: no server calls.
   BoolColumn get onlineEnabled =>
       boolean().withDefault(const Constant(false))();
+
   /// Server address set in the app; null uses AUTH_BASE_URL from the build.
   TextColumn get serverUrl => text().nullable()();
+
   /// Ask for sign-in before the app opens (only while online is on).
   BoolColumn get requireSignIn =>
       boolean().withDefault(const Constant(false))();
@@ -111,8 +114,7 @@ class AppSettings extends Table {
   tables: [Orders, Products, StockBatches, ConsumptionEvents, AppSettings],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor])
-      : super(executor ?? _openConnection());
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   AppDatabase.forTesting(super.e);
 
@@ -121,23 +123,23 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await _installSync();
-        },
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.deleteTable('stock_batches');
-            await m.deleteTable('orders');
-            await m.deleteTable('products');
-            await m.createAll();
-            return;
-          }
-          if (from < 3) {
-            await m.createTable(consumptionEvents);
-            // Batches closed before events were recorded: count the whole
-            // batch at its close date (earlier partial use wasn't dated).
-            await customStatement('''
+    onCreate: (m) async {
+      await m.createAll();
+      await _installSync();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.deleteTable('stock_batches');
+        await m.deleteTable('orders');
+        await m.deleteTable('products');
+        await m.createAll();
+        return;
+      }
+      if (from < 3) {
+        await m.createTable(consumptionEvents);
+        // Batches closed before events were recorded: count the whole
+        // batch at its close date (earlier partial use wasn't dated).
+        await customStatement('''
               INSERT INTO consumption_events
                 (id, product_id, batch_id, kind, amount, unit, value_paise, occurred_at)
               SELECT lower(hex(randomblob(16))), product_id, id, state,
@@ -145,25 +147,25 @@ class AppDatabase extends _$AppDatabase {
               FROM stock_batches
               WHERE state IN ('used', 'wasted') AND closed_at IS NOT NULL
             ''');
-          }
-          if (from < 4) {
-            // feature: shop-on-store
-            await m.addColumn(appSettings, appSettings.shopEnabled);
-            await m.addColumn(appSettings, appSettings.shopStore);
-          }
-          if (from < 5) {
-            await m.addColumn(appSettings, appSettings.newLayout);
-          }
-          if (from < 6) {
-            await _installSync(); // family sharing
-          }
-          if (from < 7) {
-            await m.addColumn(appSettings, appSettings.onlineEnabled);
-            await m.addColumn(appSettings, appSettings.serverUrl);
-            await m.addColumn(appSettings, appSettings.requireSignIn);
-          }
-        },
-      );
+      }
+      if (from < 4) {
+        // feature: shop-on-store
+        await m.addColumn(appSettings, appSettings.shopEnabled);
+        await m.addColumn(appSettings, appSettings.shopStore);
+      }
+      if (from < 5) {
+        await m.addColumn(appSettings, appSettings.newLayout);
+      }
+      if (from < 6) {
+        await _installSync(); // family sharing
+      }
+      if (from < 7) {
+        await m.addColumn(appSettings, appSettings.onlineEnabled);
+        await m.addColumn(appSettings, appSettings.serverUrl);
+        await m.addColumn(appSettings, appSettings.requireSignIn);
+      }
+    },
+  );
 
   Future<void> _installSync() async {
     for (final sql in syncSchemaStatements()) {

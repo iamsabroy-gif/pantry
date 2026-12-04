@@ -21,11 +21,8 @@ const List<String> kCategories = [
 ];
 
 class ReviewScreen extends ConsumerStatefulWidget {
-  const ReviewScreen({
-    super.key,
-    this.pdfBytes,
-    this.extractedText,
-  }) : assert(pdfBytes != null || extractedText != null);
+  const ReviewScreen({super.key, this.pdfBytes, this.extractedText})
+    : assert(pdfBytes != null || extractedText != null);
 
   final Uint8List? pdfBytes;
   final String? extractedText;
@@ -149,7 +146,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     for (var i = 0; i < draft.items.length; i++) {
       final name = _controllers[i].name.text.trim();
       if (name.isEmpty) continue;
-      final size = double.tryParse(_controllers[i].packSize.text.trim()) ??
+      final size =
+          double.tryParse(_controllers[i].packSize.text.trim()) ??
           draft.items[i].packSize;
       final item = draft.items[i]
         ..name = name
@@ -185,16 +183,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       if (!mounted) return;
       navigator.pop(true);
       messenger.showSnackBar(
-        SnackBar(
-          content: Text('Saved ${validItems.length} items to Pantry.'),
-        ),
+        SnackBar(content: Text('Saved ${validItems.length} items to Pantry.')),
       );
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      messenger.showSnackBar(
-        SnackBar(content: Text('Failed to save: $e')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('Failed to save: $e')));
     }
   }
 
@@ -225,149 +219,143 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text('Error preparing import: $_error'),
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('Error preparing import: $_error'),
+              ),
+            )
+          : draft == null
+          ? const SizedBox.shrink()
+          : Column(
+              children: [
+                if (showDuplicateGate)
+                  MaterialBanner(
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .tertiaryContainer,
+                    leading: const Icon(Icons.info_outline),
+                    content: Text(
+                      'Already imported on ${DateFormat.yMMMd().format(duplicate.orderedAt)}',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Cancel'),
+                      ),
+                      FilledButton(
+                        onPressed: () {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  OrderDetailScreen(order: duplicate),
+                            ),
+                          );
+                        },
+                        child: const Text('Open order'),
+                      ),
+                    ],
                   ),
-                )
-              : draft == null
-                  ? const SizedBox.shrink()
-                  : Column(
+                _OrderHeader(
+                  store: draft.parseErrorMessage == null
+                      ? InvoiceStore.fromSource(draft.source)
+                      : null,
+                  externalOrderId: draft.externalOrderId,
+                  orderedAt: _orderedAt,
+                  itemUnits: draft.itemUnits,
+                  totalAmountPaise: draft.totalAmountPaise,
+                  onTapDate: _pickDate,
+                ),
+                if (draft.parseErrorMessage != null)
+                  Container(
+                    width: double.infinity,
+                    color: Theme.of(context).colorScheme.errorContainer
+                        .withValues(alpha: 0.6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    child: Text(draft.parseErrorMessage!),
+                  ),
+                if (draft.hasMixedOrderIds)
+                  Container(
+                    width: double.infinity,
+                    color: Theme.of(context).colorScheme.tertiaryContainer,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: const Text(
+                      'PDF contained multiple orders; only the first order is shown.',
+                    ),
+                  ),
+                for (final warning in draft.selfCheckWarnings)
+                  Container(
+                    width: double.infinity,
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: Row(
                       children: [
-                        if (showDuplicateGate)
-                          MaterialBanner(
-                            backgroundColor:
-                                Theme.of(context).colorScheme.tertiaryContainer,
-                            leading: const Icon(Icons.info_outline),
-                            content: Text(
-                              'Already imported on ${DateFormat.yMMMd().format(duplicate.orderedAt)}',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.of(context).pop(),
-                                child: const Text('Cancel'),
-                              ),
-                              FilledButton(
-                                onPressed: () {
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          OrderDetailScreen(order: duplicate),
-                                    ),
-                                  );
-                                },
-                                child: const Text('Open order'),
-                              ),
-                            ],
-                          ),
-                        _OrderHeader(
-                          store: draft.parseErrorMessage == null
-                              ? InvoiceStore.fromSource(draft.source)
-                              : null,
-                          externalOrderId: draft.externalOrderId,
-                          orderedAt: _orderedAt,
-                          itemUnits: draft.itemUnits,
-                          totalAmountPaise: draft.totalAmountPaise,
-                          onTapDate: _pickDate,
+                        Expanded(child: Text(warning)),
+                        TextButton.icon(
+                          onPressed: _addEmptyItem,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Add item'),
                         ),
-                        if (draft.parseErrorMessage != null)
-                          Container(
-                            width: double.infinity,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .errorContainer
-                                .withValues(alpha: 0.6),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 10,
-                            ),
-                            child: Text(draft.parseErrorMessage!),
-                          ),
-                        if (draft.hasMixedOrderIds)
-                          Container(
-                            width: double.infinity,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .tertiaryContainer,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            child: const Text(
-                              'PDF contained multiple orders; only the first order is shown.',
-                            ),
-                          ),
-                        for (final warning in draft.selfCheckWarnings)
-                          Container(
-                            width: double.infinity,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .secondaryContainer,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            child: Row(
+                      ],
+                    ),
+                  ),
+                if (!showDuplicateGate)
+                  Expanded(
+                    child: draft.items.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Expanded(child: Text(warning)),
-                                TextButton.icon(
+                                const Text('No items parsed yet.'),
+                                const SizedBox(height: 12),
+                                FilledButton.icon(
                                   onPressed: _addEmptyItem,
-                                  icon: const Icon(Icons.add, size: 18),
-                                  label: const Text('Add item'),
+                                  icon: const Icon(Icons.add),
+                                  label: const Text('Add items manually'),
                                 ),
                               ],
                             ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.all(12),
+                            itemCount: draft.items.length + 1,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              if (index == draft.items.length) {
+                                return OutlinedButton.icon(
+                                  onPressed: _addEmptyItem,
+                                  icon: const Icon(Icons.add),
+                                  label: const Text('Add item'),
+                                );
+                              }
+                              final item = draft.items[index];
+                              final ctrl = _controllers[index];
+                              return _DraftItemCard(
+                                item: item,
+                                nameController: ctrl.name,
+                                packSizeController: ctrl.packSize,
+                                onChanged: () => setState(() {}),
+                                onPackSizeChanged: () {
+                                  item.rememberPackSize = true;
+                                  setState(() {});
+                                },
+                                onDelete: () => _removeItem(index),
+                              );
+                            },
                           ),
-                        if (!showDuplicateGate)
-                          Expanded(
-                            child: draft.items.isEmpty
-                                ? Center(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Text('No items parsed yet.'),
-                                        const SizedBox(height: 12),
-                                        FilledButton.icon(
-                                          onPressed: _addEmptyItem,
-                                          icon: const Icon(Icons.add),
-                                          label:
-                                              const Text('Add items manually'),
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                : ListView.separated(
-                                    padding: const EdgeInsets.all(12),
-                                    itemCount: draft.items.length + 1,
-                                    separatorBuilder: (_, _) =>
-                                        const SizedBox(height: 8),
-                                    itemBuilder: (context, index) {
-                                      if (index == draft.items.length) {
-                                        return OutlinedButton.icon(
-                                          onPressed: _addEmptyItem,
-                                          icon: const Icon(Icons.add),
-                                          label: const Text('Add item'),
-                                        );
-                                      }
-                                      final item = draft.items[index];
-                                      final ctrl = _controllers[index];
-                                      return _DraftItemCard(
-                                        item: item,
-                                        nameController: ctrl.name,
-                                        packSizeController: ctrl.packSize,
-                                        onChanged: () => setState(() {}),
-                                        onPackSizeChanged: () {
-                                          item.rememberPackSize = true;
-                                          setState(() {});
-                                        },
-                                        onDelete: () => _removeItem(index),
-                                      );
-                                    },
-                                  ),
-                          ),
-                      ],
-                    ),
+                  ),
+              ],
+            ),
     );
   }
 }
@@ -425,9 +413,7 @@ class _OrderHeader extends StatelessWidget {
           if (totalAmountPaise != null)
             Text(
               PantryUnits.formatPaise(totalAmountPaise!),
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
+              style: Theme.of(context).textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
         ],
@@ -493,8 +479,9 @@ class _DraftItemCard extends StatelessWidget {
                   child: TextField(
                     controller: packSizeController,
                     onChanged: (_) => onPackSizeChanged(),
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'Pack',
                       isDense: true,
@@ -504,7 +491,9 @@ class _DraftItemCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 DropdownButton<String>(
-                  value: PantryUnits.all.contains(item.unit) ? item.unit : 'pack',
+                  value: PantryUnits.all.contains(item.unit)
+                      ? item.unit
+                      : 'pack',
                   items: PantryUnits.all
                       .map(
                         (u) => DropdownMenuItem(
@@ -528,9 +517,7 @@ class _DraftItemCard extends StatelessWidget {
                     onChanged();
                   },
                   itemBuilder: (context) => kCategories
-                      .map(
-                        (c) => PopupMenuItem(value: c, child: Text(c)),
-                      )
+                      .map((c) => PopupMenuItem(value: c, child: Text(c)))
                       .toList(),
                   child: Chip(
                     label: Text(item.category),
@@ -541,9 +528,7 @@ class _DraftItemCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     PantryUnits.formatPaise(item.pricePaise!),
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
+                    style: Theme.of(context).textTheme.bodyMedium
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ],
@@ -554,9 +539,8 @@ class _DraftItemCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   'Remember for ${item.name}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: Theme.of(context).colorScheme.primary),
                 ),
               ),
           ],
