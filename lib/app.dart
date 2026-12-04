@@ -74,19 +74,15 @@ class _PantryAppState extends ConsumerState<PantryApp>
     );
     final isLight = brightness == Brightness.light;
 
-    final textTheme = Typography.material2021().black
-        .apply(
-          bodyColor: scheme.onSurface,
-          displayColor: scheme.onSurface,
-        )
-        .copyWith(
-          titleLarge: const TextStyle(
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-          ),
-          titleMedium: const TextStyle(fontWeight: FontWeight.w700),
-          titleSmall: const TextStyle(fontWeight: FontWeight.w700),
-        );
+    final base = ThemeData(colorScheme: scheme, useMaterial3: true).textTheme;
+    final textTheme = base.copyWith(
+      titleLarge: base.titleLarge?.copyWith(
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.3,
+      ),
+      titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      titleSmall: base.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+    );
 
     return ThemeData(
       colorScheme: scheme,
@@ -94,17 +90,14 @@ class _PantryAppState extends ConsumerState<PantryApp>
       scaffoldBackgroundColor: isLight
           ? const Color(0xFFF3F7F5)
           : scheme.surface,
-      textTheme: textTheme.apply(
-        bodyColor: scheme.onSurface,
-        displayColor: scheme.onSurface,
-      ),
+      textTheme: textTheme,
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         backgroundColor: isLight ? const Color(0xFFF3F7F5) : scheme.surface,
-        titleTextStyle: TextStyle(
+        titleTextStyle: base.headlineSmall?.copyWith(
           fontSize: 24,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.4,
@@ -127,7 +120,7 @@ class _PantryAppState extends ConsumerState<PantryApp>
         style: FilledButton.styleFrom(
           shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: base.labelLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -136,20 +129,23 @@ class _PantryAppState extends ConsumerState<PantryApp>
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: base.labelLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),
         side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
-        labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+        labelStyle: base.labelLarge?.copyWith(fontWeight: FontWeight.w600),
         selectedColor: scheme.primaryContainer,
         showCheckmark: false,
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         elevation: 3,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        extendedTextStyle: const TextStyle(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide.none,
+        ),
+        extendedTextStyle: base.labelLarge?.copyWith(
           fontWeight: FontWeight.w700,
           letterSpacing: 0.2,
         ),
@@ -162,7 +158,7 @@ class _PantryAppState extends ConsumerState<PantryApp>
         indicatorColor: scheme.primaryContainer,
         indicatorShape: const StadiumBorder(),
         labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
+          (states) => base.labelMedium?.copyWith(
             fontSize: 12,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
