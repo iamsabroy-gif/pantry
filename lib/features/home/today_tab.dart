@@ -148,7 +148,7 @@ class _UseFirstCard extends ConsumerWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 5, color: color),
+              Container(width: 6, color: color),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 10, 8, 8),
@@ -229,7 +229,10 @@ class _AllGoodCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
-        leading: Icon(Icons.check_circle, color: Colors.green.shade600),
+        leading: CircleAvatar(
+          backgroundColor: Colors.green.withValues(alpha: 0.14),
+          child: Icon(Icons.check_rounded, color: Colors.green.shade600),
+        ),
         title: const Text('All caught up'),
         subtitle: Text(
           inStock == 0
@@ -263,7 +266,13 @@ class _RunningOutCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
         child: Row(
           children: [
-            Icon(Icons.shopping_bag_outlined, color: theme.colorScheme.primary),
+            CircleAvatar(
+              backgroundColor: theme.colorScheme.primaryContainer,
+              child: Icon(
+                Icons.shopping_bag_outlined,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -290,61 +299,76 @@ class _MonthCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final report = ref.watch(monthlyReportProvider(month)).value;
 
-    Widget stat(String label, String value, {Color? color}) => Expanded(
+    const onHero = Colors.white;
+    Widget stat(String label, String value) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: onHero.withValues(alpha: 0.8),
             ),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
+            style: theme.textTheme.titleLarge?.copyWith(color: onHero),
           ),
         ],
       ),
     );
 
     final waste = report?.wasteRate;
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () =>
-            Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const StatsScreen())),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-          child: Row(
-            children: [
-              stat(
-                'Spent',
-                report == null
-                    ? '–'
-                    : PantryUnits.formatPaise(report.itemSpendPaise),
-              ),
-              stat(
-                'Used',
-                report == null
-                    ? '–'
-                    : PantryUnits.formatPaise(report.usedPaise),
-              ),
-              stat(
-                'Wasted',
-                waste == null ? '–' : '${(waste * 100).round()}%',
-                color: waste != null && waste > 0
-                    ? theme.colorScheme.error
-                    : null,
-              ),
-              Icon(Icons.chevron_right, color: theme.colorScheme.outline),
-            ],
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            theme.colorScheme.primary,
+            Color.lerp(theme.colorScheme.primary, Colors.teal.shade900, 0.55)!,
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: theme.colorScheme.primary.withValues(alpha: 0.25),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const StatsScreen())),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 12, 18),
+            child: Row(
+              children: [
+                stat(
+                  'Spent',
+                  report == null
+                      ? '–'
+                      : PantryUnits.formatPaise(report.itemSpendPaise),
+                ),
+                stat(
+                  'Used',
+                  report == null
+                      ? '–'
+                      : PantryUnits.formatPaise(report.usedPaise),
+                ),
+                stat(
+                  'Wasted',
+                  waste == null ? '–' : '${(waste * 100).round()}%',
+                ),
+                const Icon(Icons.chevron_right, color: onHero),
+              ],
+            ),
           ),
         ),
       ),

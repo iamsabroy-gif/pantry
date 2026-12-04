@@ -229,9 +229,15 @@ class _PantryRow extends ConsumerWidget {
       horizontalTitleGap: 12,
       minLeadingWidth: 0,
       leading: Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(color: color.withValues(alpha: 0.35), spreadRadius: 3),
+          ],
+        ),
       ),
       title: Text(
         item.product.name,

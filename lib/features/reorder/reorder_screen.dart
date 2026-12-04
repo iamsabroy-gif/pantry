@@ -309,7 +309,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     return Card(
       margin: EdgeInsets.zero,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => _setTicked(entry.id, !ticked),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -414,7 +414,9 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     }
 
     return Material(
-      color: theme.colorScheme.surfaceContainerLow,
+      color: theme.colorScheme.surface,
+      elevation: 8,
+      shadowColor: Colors.black26,
       child: SafeArea(
         top: false,
         child: Padding(
