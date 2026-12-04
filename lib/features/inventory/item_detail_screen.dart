@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/database.dart';
+import '../../domain/categories.dart';
 import '../../domain/units.dart';
 import '../providers.dart';
 import '../undo_snackbar.dart';
@@ -115,6 +116,26 @@ class ItemDetailScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _changeCategory(
+    WidgetRef ref,
+    Product product,
+    String category,
+  ) async {
+    if (category == product.category) return;
+    await ref
+        .read(repositoryProvider)
+        .updateProduct(
+          product.id,
+          category: category,
+          shelfLifeDays: shelfLifeForCategoryChange(
+            product.category,
+            category,
+            product.shelfLifeDays,
+          ),
+        );
+    await ref.read(reminderServiceProvider).rescheduleAll();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailAsync = ref.watch(productDetailProvider(productId));
@@ -162,9 +183,23 @@ class ItemDetailScreen extends ConsumerWidget {
                             Wrap(
                               spacing: 8,
                               children: [
-                                Chip(
-                                  label: Text(p.category),
-                                  visualDensity: VisualDensity.compact,
+                                PopupMenuButton<String>(
+                                  tooltip: 'Change category',
+                                  initialValue: p.category,
+                                  onSelected: (cat) =>
+                                      _changeCategory(ref, p, cat),
+                                  itemBuilder: (_) => [
+                                    for (final c in kCategories)
+                                      PopupMenuItem(value: c, child: Text(c)),
+                                  ],
+                                  child: Chip(
+                                    avatar: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 16,
+                                    ),
+                                    label: Text(p.category),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
                                 ),
                                 Chip(
                                   label: Text(p.storage),
@@ -184,13 +219,22 @@ class ItemDetailScreen extends ConsumerWidget {
                 margin: EdgeInsets.zero,
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.schedule_outlined),
-                      title: const Text('Default shelf life'),
-                      subtitle: Text('${p.shelfLifeDays} days'),
-                      trailing: const Icon(Icons.edit_outlined),
-                      onTap: () => _editShelfLife(context, ref, p),
-                    ),
+                    if (isNeverExpiring(p.category))
+                      const ListTile(
+                        leading: Icon(Icons.all_inclusive),
+                        title: Text('Never expires'),
+                        subtitle: Text(
+                          'Household item: no use-soon alerts or reminders',
+                        ),
+                      )
+                    else
+                      ListTile(
+                        leading: const Icon(Icons.schedule_outlined),
+                        title: const Text('Default shelf life'),
+                        subtitle: Text('${p.shelfLifeDays} days'),
+                        trailing: const Icon(Icons.edit_outlined),
+                        onTap: () => _editShelfLife(context, ref, p),
+                      ),
                     const Divider(height: 1),
                     SwitchListTile(
                       secondary: const Icon(Icons.star_outline),
@@ -257,7 +301,7 @@ class ItemDetailScreen extends ConsumerWidget {
                           Text(
                             'Bought: ${DateFormat.yMMMd().format(batch.purchasedAt)}'
                             '${batch.pricePaise != null ? '  •  ${PantryUnits.formatPaise(batch.pricePaise!)}' : ''}'
-                            '  •  Expires: ${DateFormat.yMMMd().format(batch.expiresAt)}',
+                            '${isNeverExpiring(p.category) ? '' : '  •  Expires: ${DateFormat.yMMMd().format(batch.expiresAt)}'}',
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: scheme.onSurfaceVariant),
                           ),
@@ -272,11 +316,12 @@ class ItemDetailScreen extends ConsumerWidget {
                                       _editBatchRemaining(context, ref, batch),
                                   child: const Text('Edit qty'),
                                 ),
-                                OutlinedButton(
-                                  onPressed: () =>
-                                      _editBatchExpiry(context, ref, batch),
-                                  child: const Text('Edit expiry'),
-                                ),
+                                if (!isNeverExpiring(p.category))
+                                  OutlinedButton(
+                                    onPressed: () =>
+                                        _editBatchExpiry(context, ref, batch),
+                                    child: const Text('Edit expiry'),
+                                  ),
                                 FilledButton.tonal(
                                   onPressed: () =>
                                       StockActions(context, ref).run(

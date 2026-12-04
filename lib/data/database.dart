@@ -110,8 +110,27 @@ class AppSettings extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Invoice items the user chose to always skip on import, by match key.
+/// Local to this phone (not shared with family).
+@DataClassName('SkippedItem')
+class SkippedItems extends Table {
+  TextColumn get matchKey => text()();
+  TextColumn get name => text()();
+  DateTimeColumn get skippedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {matchKey};
+}
+
 @DriftDatabase(
-  tables: [Orders, Products, StockBatches, ConsumptionEvents, AppSettings],
+  tables: [
+    Orders,
+    Products,
+    StockBatches,
+    ConsumptionEvents,
+    AppSettings,
+    SkippedItems,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
@@ -119,7 +138,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -163,6 +182,9 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(appSettings, appSettings.onlineEnabled);
         await m.addColumn(appSettings, appSettings.serverUrl);
         await m.addColumn(appSettings, appSettings.requireSignIn);
+      }
+      if (from < 8) {
+        await m.createTable(skippedItems);
       }
     },
   );

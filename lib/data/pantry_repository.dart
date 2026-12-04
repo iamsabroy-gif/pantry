@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../domain/categories.dart';
 import '../domain/monthly_stats.dart';
 import '../domain/name_normalizer.dart';
 import '../domain/notification_schedule_builder.dart';
@@ -21,6 +22,7 @@ class OrderDraftItem {
     required this.unit,
     this.pricePaise,
     this.rememberPackSize = false,
+    this.rememberCategory = false,
   });
 
   final String? upc;
@@ -34,6 +36,10 @@ class OrderDraftItem {
   final String unit;
   final int? pricePaise;
   final bool rememberPackSize;
+
+  /// The category was changed on review: store it (and its shelf life) on
+  /// an existing product too.
+  final bool rememberCategory;
 
   double get totalQuantity => packs * packSize;
 }
@@ -81,18 +87,23 @@ class ProductWithBatches {
 
   bool get hasActive => activeBatches.isNotEmpty;
 
+  /// Household goods: never expire.
+  bool get neverExpires => isNeverExpiring(product.category);
+
   DateTime? get earliestExpiry =>
       activeBatches.isNotEmpty ? activeBatches.first.expiresAt : null;
 
   ExpiryStatus? status({DateTime? now}) {
     final exp = earliestExpiry;
     if (exp == null) return null;
+    if (neverExpires) return ExpiryStatus.fresh;
     return StatusRules.computeStatus(exp, product.shelfLifeDays, now: now);
   }
 
+  /// Null when out of stock or when the item never expires.
   int? daysLeft({DateTime? now}) {
     final exp = earliestExpiry;
-    if (exp == null) return null;
+    if (exp == null || neverExpires) return null;
     return StatusRules.daysLeft(exp, now: now);
   }
 
@@ -360,8 +371,13 @@ class PantryRepository {
           upc.isNotEmpty &&
           normalized.displayName != existing.name;
       final needsPackUpdate = item.rememberPackSize;
+      final needsCategoryUpdate =
+          item.rememberCategory && item.category != existing.category;
 
-      if (needsUpc || needsNameUpdate || needsPackUpdate) {
+      if (needsUpc ||
+          needsNameUpdate ||
+          needsPackUpdate ||
+          needsCategoryUpdate) {
         await (_db.update(
           _db.products,
         )..where((p) => p.id.equals(existing.id))).write(
@@ -375,6 +391,18 @@ class PantryRepository {
                 : const Value.absent(),
             defaultUnit: needsPackUpdate
                 ? Value(item.unit)
+                : const Value.absent(),
+            category: needsCategoryUpdate
+                ? Value(item.category)
+                : const Value.absent(),
+            shelfLifeDays: needsCategoryUpdate
+                ? Value(
+                    shelfLifeForCategoryChange(
+                      existing.category,
+                      item.category,
+                      existing.shelfLifeDays,
+                    ),
+                  )
                 : const Value.absent(),
           ),
         );
@@ -870,15 +898,48 @@ class PantryRepository {
         ]);
 
     final rows = await query.get();
-    return rows.map((row) {
-      final batch = row.readTable(_db.stockBatches);
-      final product = row.readTable(_db.products);
-      return ReminderBatchInput(
-        productName: product.name,
-        expiresAt: batch.expiresAt,
-        shelfLifeDays: product.shelfLifeDays,
-      );
-    }).toList();
+    return [
+      for (final row in rows)
+        if (!isNeverExpiring(row.readTable(_db.products).category))
+          ReminderBatchInput(
+            productName: row.readTable(_db.products).name,
+            expiresAt: row.readTable(_db.stockBatches).expiresAt,
+            shelfLifeDays: row.readTable(_db.products).shelfLifeDays,
+          ),
+    ];
+  }
+
+  /// Items the user chose to always skip on import, newest first.
+  Stream<List<SkippedItem>> watchSkippedItems() {
+    return (_db.select(
+      _db.skippedItems,
+    )..orderBy([(s) => OrderingTerm.desc(s.skippedAt)])).watch();
+  }
+
+  Future<Set<String>> skippedMatchKeys() async {
+    final rows = await _db.select(_db.skippedItems).get();
+    return {for (final r in rows) r.matchKey};
+  }
+
+  /// Skips [name] on every future import.
+  Future<void> skipOnImport(String name) async {
+    final norm = NameNormalizer.normalize(name);
+    if (norm.matchKey.isEmpty) return;
+    await _db
+        .into(_db.skippedItems)
+        .insertOnConflictUpdate(
+          SkippedItemsCompanion.insert(
+            matchKey: norm.matchKey,
+            name: norm.displayName,
+            skippedAt: DateTime.now(),
+          ),
+        );
+  }
+
+  Future<void> stopSkipping(String matchKey) async {
+    await (_db.delete(
+      _db.skippedItems,
+    )..where((s) => s.matchKey.equals(matchKey))).go();
   }
 
   Future<AppSetting> getSettings() async {

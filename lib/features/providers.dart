@@ -174,3 +174,8 @@ final useSoonCountProvider = Provider<int>((ref) {
     return s == ExpiryStatus.expired || s == ExpiryStatus.useSoon;
   }).length;
 });
+
+/// Invoice items the user chose to always skip on import.
+final skippedItemsProvider = StreamProvider<List<SkippedItem>>((ref) {
+  return ref.watch(repositoryProvider).watchSkippedItems();
+});

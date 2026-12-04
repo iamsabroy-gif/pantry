@@ -3021,6 +3021,270 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   }
 }
 
+class $SkippedItemsTable extends SkippedItems
+    with TableInfo<$SkippedItemsTable, SkippedItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SkippedItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _matchKeyMeta = const VerificationMeta(
+    'matchKey',
+  );
+  @override
+  late final GeneratedColumn<String> matchKey = GeneratedColumn<String>(
+    'match_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _skippedAtMeta = const VerificationMeta(
+    'skippedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> skippedAt = GeneratedColumn<DateTime>(
+    'skipped_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [matchKey, name, skippedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'skipped_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SkippedItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('match_key')) {
+      context.handle(
+        _matchKeyMeta,
+        matchKey.isAcceptableOrUnknown(data['match_key']!, _matchKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_matchKeyMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('skipped_at')) {
+      context.handle(
+        _skippedAtMeta,
+        skippedAt.isAcceptableOrUnknown(data['skipped_at']!, _skippedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_skippedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {matchKey};
+  @override
+  SkippedItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SkippedItem(
+      matchKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}match_key'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      skippedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}skipped_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SkippedItemsTable createAlias(String alias) {
+    return $SkippedItemsTable(attachedDatabase, alias);
+  }
+}
+
+class SkippedItem extends DataClass implements Insertable<SkippedItem> {
+  final String matchKey;
+  final String name;
+  final DateTime skippedAt;
+  const SkippedItem({
+    required this.matchKey,
+    required this.name,
+    required this.skippedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['match_key'] = Variable<String>(matchKey);
+    map['name'] = Variable<String>(name);
+    map['skipped_at'] = Variable<DateTime>(skippedAt);
+    return map;
+  }
+
+  SkippedItemsCompanion toCompanion(bool nullToAbsent) {
+    return SkippedItemsCompanion(
+      matchKey: Value(matchKey),
+      name: Value(name),
+      skippedAt: Value(skippedAt),
+    );
+  }
+
+  factory SkippedItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SkippedItem(
+      matchKey: serializer.fromJson<String>(json['matchKey']),
+      name: serializer.fromJson<String>(json['name']),
+      skippedAt: serializer.fromJson<DateTime>(json['skippedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'matchKey': serializer.toJson<String>(matchKey),
+      'name': serializer.toJson<String>(name),
+      'skippedAt': serializer.toJson<DateTime>(skippedAt),
+    };
+  }
+
+  SkippedItem copyWith({String? matchKey, String? name, DateTime? skippedAt}) =>
+      SkippedItem(
+        matchKey: matchKey ?? this.matchKey,
+        name: name ?? this.name,
+        skippedAt: skippedAt ?? this.skippedAt,
+      );
+  SkippedItem copyWithCompanion(SkippedItemsCompanion data) {
+    return SkippedItem(
+      matchKey: data.matchKey.present ? data.matchKey.value : this.matchKey,
+      name: data.name.present ? data.name.value : this.name,
+      skippedAt: data.skippedAt.present ? data.skippedAt.value : this.skippedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SkippedItem(')
+          ..write('matchKey: $matchKey, ')
+          ..write('name: $name, ')
+          ..write('skippedAt: $skippedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(matchKey, name, skippedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SkippedItem &&
+          other.matchKey == this.matchKey &&
+          other.name == this.name &&
+          other.skippedAt == this.skippedAt);
+}
+
+class SkippedItemsCompanion extends UpdateCompanion<SkippedItem> {
+  final Value<String> matchKey;
+  final Value<String> name;
+  final Value<DateTime> skippedAt;
+  final Value<int> rowid;
+  const SkippedItemsCompanion({
+    this.matchKey = const Value.absent(),
+    this.name = const Value.absent(),
+    this.skippedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SkippedItemsCompanion.insert({
+    required String matchKey,
+    required String name,
+    required DateTime skippedAt,
+    this.rowid = const Value.absent(),
+  }) : matchKey = Value(matchKey),
+       name = Value(name),
+       skippedAt = Value(skippedAt);
+  static Insertable<SkippedItem> custom({
+    Expression<String>? matchKey,
+    Expression<String>? name,
+    Expression<DateTime>? skippedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (matchKey != null) 'match_key': matchKey,
+      if (name != null) 'name': name,
+      if (skippedAt != null) 'skipped_at': skippedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SkippedItemsCompanion copyWith({
+    Value<String>? matchKey,
+    Value<String>? name,
+    Value<DateTime>? skippedAt,
+    Value<int>? rowid,
+  }) {
+    return SkippedItemsCompanion(
+      matchKey: matchKey ?? this.matchKey,
+      name: name ?? this.name,
+      skippedAt: skippedAt ?? this.skippedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (matchKey.present) {
+      map['match_key'] = Variable<String>(matchKey.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (skippedAt.present) {
+      map['skipped_at'] = Variable<DateTime>(skippedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SkippedItemsCompanion(')
+          ..write('matchKey: $matchKey, ')
+          ..write('name: $name, ')
+          ..write('skippedAt: $skippedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3030,6 +3294,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ConsumptionEventsTable consumptionEvents =
       $ConsumptionEventsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $SkippedItemsTable skippedItems = $SkippedItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3040,6 +3305,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     stockBatches,
     consumptionEvents,
     appSettings,
+    skippedItems,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5369,6 +5635,177 @@ typedef $$AppSettingsTableProcessedTableManager =
       AppSetting,
       PrefetchHooks Function()
     >;
+typedef $$SkippedItemsTableCreateCompanionBuilder =
+    SkippedItemsCompanion Function({
+      required String matchKey,
+      required String name,
+      required DateTime skippedAt,
+      Value<int> rowid,
+    });
+typedef $$SkippedItemsTableUpdateCompanionBuilder =
+    SkippedItemsCompanion Function({
+      Value<String> matchKey,
+      Value<String> name,
+      Value<DateTime> skippedAt,
+      Value<int> rowid,
+    });
+
+class $$SkippedItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $SkippedItemsTable> {
+  $$SkippedItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get matchKey => $composableBuilder(
+    column: $table.matchKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get skippedAt => $composableBuilder(
+    column: $table.skippedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SkippedItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SkippedItemsTable> {
+  $$SkippedItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get matchKey => $composableBuilder(
+    column: $table.matchKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get skippedAt => $composableBuilder(
+    column: $table.skippedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SkippedItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SkippedItemsTable> {
+  $$SkippedItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get matchKey =>
+      $composableBuilder(column: $table.matchKey, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get skippedAt =>
+      $composableBuilder(column: $table.skippedAt, builder: (column) => column);
+}
+
+class $$SkippedItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SkippedItemsTable,
+          SkippedItem,
+          $$SkippedItemsTableFilterComposer,
+          $$SkippedItemsTableOrderingComposer,
+          $$SkippedItemsTableAnnotationComposer,
+          $$SkippedItemsTableCreateCompanionBuilder,
+          $$SkippedItemsTableUpdateCompanionBuilder,
+          (
+            SkippedItem,
+            BaseReferences<_$AppDatabase, $SkippedItemsTable, SkippedItem>,
+          ),
+          SkippedItem,
+          PrefetchHooks Function()
+        > {
+  $$SkippedItemsTableTableManager(_$AppDatabase db, $SkippedItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SkippedItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SkippedItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SkippedItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> matchKey = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> skippedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SkippedItemsCompanion(
+                matchKey: matchKey,
+                name: name,
+                skippedAt: skippedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String matchKey,
+                required String name,
+                required DateTime skippedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SkippedItemsCompanion.insert(
+                matchKey: matchKey,
+                name: name,
+                skippedAt: skippedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SkippedItemsTable, SkippedItem>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SkippedItemsTable,
+                    SkippedItem
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SkippedItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SkippedItemsTable,
+      SkippedItem,
+      $$SkippedItemsTableFilterComposer,
+      $$SkippedItemsTableOrderingComposer,
+      $$SkippedItemsTableAnnotationComposer,
+      $$SkippedItemsTableCreateCompanionBuilder,
+      $$SkippedItemsTableUpdateCompanionBuilder,
+      (
+        SkippedItem,
+        BaseReferences<_$AppDatabase, $SkippedItemsTable, SkippedItem>,
+      ),
+      SkippedItem,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5383,4 +5820,6 @@ class $AppDatabaseManager {
       $$ConsumptionEventsTableTableManager(_db, _db.consumptionEvents);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$SkippedItemsTableTableManager get skippedItems =>
+      $$SkippedItemsTableTableManager(_db, _db.skippedItems);
 }

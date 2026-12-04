@@ -134,7 +134,7 @@ class _UseFirstCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final color = expiryColor(context, item.status());
+    final color = itemColor(context, item);
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
@@ -166,7 +166,7 @@ class _UseFirstCard extends ConsumerWidget {
                         TextSpan(
                           children: [
                             TextSpan(
-                              text: expiryLabel(item.daysLeft()),
+                              text: itemExpiryLabel(item),
                               style: TextStyle(
                                 color: color,
                                 fontWeight: FontWeight.w600,

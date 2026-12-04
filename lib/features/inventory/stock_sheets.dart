@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/pantry_repository.dart';
 import '../../domain/catalog.dart';
+import '../../domain/categories.dart';
 import '../../domain/name_normalizer.dart';
 import '../../domain/units.dart';
 import '../import/review_screen.dart';
@@ -151,7 +152,16 @@ class _ManualAddSheetState extends ConsumerState<_ManualAddSheet> {
                 .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                 .toList(),
             onChanged: (v) {
-              if (v != null) setState(() => _category = v);
+              if (v == null) return;
+              setState(() {
+                final days = int.tryParse(_daysCtrl.text.trim()) ?? 7;
+                _daysCtrl.text = shelfLifeForCategoryChange(
+                  _category,
+                  v,
+                  days,
+                ).toString();
+                _category = v;
+              });
             },
           ),
           const SizedBox(height: 16),

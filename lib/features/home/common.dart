@@ -28,6 +28,18 @@ String expiryLabel(int? days) {
   return '$days days left';
 }
 
+/// Expiry colour for [item]; household goods get a neutral colour.
+Color itemColor(BuildContext context, ProductWithBatches item) =>
+    item.neverExpires && item.hasActive
+    ? Theme.of(context).colorScheme.secondary
+    : expiryColor(context, item.status());
+
+/// "3 days left", or "No expiry" for household goods.
+String itemExpiryLabel(ProductWithBatches item) =>
+    item.neverExpires && item.hasActive
+    ? 'No expiry'
+    : expiryLabel(item.daysLeft());
+
 bool needsUsingSoon(ProductWithBatches item, DateTime now) {
   if (!item.hasActive) return false;
   final s = item.status(now: now);
@@ -100,6 +112,7 @@ class SectionLabel extends StatelessWidget {
 /// Icon for a product category (falls back to a generic basket).
 IconData categoryIcon(String category) {
   const icons = <String, IconData>{
+    'household': Icons.cleaning_services_outlined,
     'dairy': Icons.local_drink_outlined,
     'milk': Icons.local_drink_outlined,
     'veg': Icons.eco_outlined,

@@ -47,7 +47,11 @@ class _PantryTabState extends ConsumerState<PantryTab> {
     }).toList();
     switch (_sort) {
       case _PantrySort.expiry:
-        list.sort((a, b) => a.earliestExpiry!.compareTo(b.earliestExpiry!));
+        // Household goods (no expiry) go last.
+        list.sort((a, b) {
+          if (a.neverExpires != b.neverExpires) return a.neverExpires ? 1 : -1;
+          return a.earliestExpiry!.compareTo(b.earliestExpiry!);
+        });
       case _PantrySort.name:
         list.sort(
           (a, b) => a.product.name.toLowerCase().compareTo(
@@ -217,7 +221,7 @@ class _PantryRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final color = expiryColor(context, item.status());
+    final color = itemColor(context, item);
     void openDetail() => Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ItemDetailScreen(productId: item.product.id),
@@ -250,7 +254,7 @@ class _PantryRow extends ConsumerWidget {
           children: [
             TextSpan(text: '${item.formattedRemaining()} left · '),
             TextSpan(
-              text: expiryLabel(item.daysLeft()),
+              text: itemExpiryLabel(item),
               style: TextStyle(color: color, fontWeight: FontWeight.w600),
             ),
           ],

@@ -1,4 +1,5 @@
 import 'units.dart';
+import 'categories.dart';
 
 /// How an item fared within a month.
 enum ConsumptionStatus {
@@ -252,14 +253,17 @@ class MonthlyStats {
       if (item == null) continue;
       final qty = toDefault(e.amount, e.unit, item);
       final value = e.valuePaise ?? 0;
+      // Household goods are tracked per item but kept out of the food
+      // used/wasted totals (and so out of the waste rate).
+      final countsInTotals = !isNeverExpiring(item.category);
       if (e.kind == 'wasted') {
         item.wastedQty += qty;
         item.wastedPaise += value;
-        wasted += value;
+        if (countsInTotals) wasted += value;
       } else {
         item.usedQty += qty;
         item.usedPaise += value;
-        used += value;
+        if (countsInTotals) used += value;
       }
     }
 

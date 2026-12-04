@@ -9,16 +9,8 @@ import '../../domain/units.dart';
 import '../../services/import_service.dart';
 import '../orders/orders_screen.dart';
 import '../providers.dart';
-
-const List<String> kCategories = [
-  'dairy',
-  'vegetable',
-  'fruit',
-  'egg',
-  'staple',
-  'bakery',
-  'other',
-];
+import '../../domain/categories.dart';
+import '../../domain/name_normalizer.dart';
 
 class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key, this.pdfBytes, this.extractedText})
@@ -39,6 +31,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   DateTime _orderedAt = DateTime.now();
   final List<_ItemControllers> _controllers = [];
 
+  /// Items left out of this import because they are always skipped.
+  List<EditableDraftItem> _skipped = [];
+
   @override
   void initState() {
     super.initState();
@@ -54,6 +49,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       if (!mounted) return;
       setState(() {
         _draft = draft;
+        _skipped = List.of(draft.skippedItems);
         _orderedAt = draft.orderedAt;
         _loading = false;
         _syncControllers(draft.items);
@@ -124,6 +120,61 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       _controllers[index].dispose();
       _controllers.removeAt(index);
     });
+  }
+
+  void _insertItem(int index, EditableDraftItem item) {
+    final draft = _draft;
+    if (draft == null) return;
+    final at = index.clamp(0, draft.items.length);
+    setState(() {
+      draft.items.insert(at, item);
+      _controllers.insert(
+        at,
+        _ItemControllers(
+          name: TextEditingController(text: item.name),
+          packSize: TextEditingController(
+            text: PantryUnits.formatNumber(item.packSize),
+          ),
+        ),
+      );
+    });
+  }
+
+  /// Removes the item and skips it on every future import, with Undo.
+  Future<void> _alwaysSkip(int index) async {
+    final draft = _draft;
+    if (draft == null) return;
+    final item = draft.items[index];
+    final name = _controllers[index].name.text.trim().isEmpty
+        ? item.name
+        : _controllers[index].name.text.trim();
+    item.name = name;
+    final repo = ref.read(repositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    _removeItem(index);
+    await repo.skipOnImport(name);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('$name will be skipped on future imports.'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            await repo.stopSkipping(NameNormalizer.normalize(name).matchKey);
+            if (mounted) _insertItem(index, item);
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Puts the always-skipped items back into this import only.
+  void _addBackSkipped() {
+    final items = _skipped;
+    setState(() => _skipped = []);
+    for (final item in items) {
+      _insertItem(_draft?.items.length ?? 0, item);
+    }
   }
 
   Future<void> _pickDate() async {
@@ -289,6 +340,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       'PDF contained multiple orders; only the first order is shown.',
                     ),
                   ),
+                if (_skipped.isNotEmpty && !showDuplicateGate)
+                  _SkippedBanner(
+                    names: [for (final i in _skipped) i.name],
+                    onAddBack: _addBackSkipped,
+                  ),
                 for (final warning in draft.selfCheckWarnings)
                   Container(
                     width: double.infinity,
@@ -350,6 +406,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                                   setState(() {});
                                 },
                                 onDelete: () => _removeItem(index),
+                                onAlwaysSkip: () => _alwaysSkip(index),
                               );
                             },
                           ),
@@ -430,6 +487,7 @@ class _DraftItemCard extends StatelessWidget {
     required this.onChanged,
     required this.onPackSizeChanged,
     required this.onDelete,
+    required this.onAlwaysSkip,
   });
 
   final EditableDraftItem item;
@@ -438,6 +496,7 @@ class _DraftItemCard extends StatelessWidget {
   final VoidCallback onChanged;
   final VoidCallback onPackSizeChanged;
   final VoidCallback onDelete;
+  final VoidCallback onAlwaysSkip;
 
   @override
   Widget build(BuildContext context) {
@@ -460,10 +519,29 @@ class _DraftItemCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline),
+                PopupMenuButton<bool>(
                   tooltip: 'Remove item',
+                  icon: const Icon(Icons.delete_outline),
+                  onSelected: (always) => always ? onAlwaysSkip() : onDelete(),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: false,
+                      child: ListTile(
+                        leading: Icon(Icons.remove_circle_outline),
+                        title: Text('Remove from this invoice'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: true,
+                      child: ListTile(
+                        leading: Icon(Icons.block),
+                        title: Text('Always skip this item'),
+                        subtitle: Text('Never import it again'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -513,7 +591,7 @@ class _DraftItemCard extends StatelessWidget {
                 PopupMenuButton<String>(
                   initialValue: item.category,
                   onSelected: (cat) {
-                    item.category = cat;
+                    item.changeCategory(cat);
                     onChanged();
                   },
                   itemBuilder: (context) => kCategories
@@ -545,6 +623,40 @@ class _DraftItemCard extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Skipped 2 items you always skip" with a way to add them back.
+class _SkippedBanner extends StatelessWidget {
+  const _SkippedBanner({required this.names, required this.onAddBack});
+
+  final List<String> names;
+  final VoidCallback onAddBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final count = names.length;
+    return Container(
+      width: double.infinity,
+      color: scheme.surfaceContainerHigh,
+      padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+      child: Row(
+        children: [
+          Icon(Icons.block, size: 18, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Skipped $count ${count == 1 ? 'item' : 'items'} you always '
+              'skip: ${names.join(', ')}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          TextButton(onPressed: onAddBack, child: const Text('Add back')),
+        ],
       ),
     );
   }

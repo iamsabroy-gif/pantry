@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../data/database.dart';
 import '../data/pantry_repository.dart';
 import '../domain/catalog.dart';
+import '../domain/categories.dart';
 import '../domain/invoice_parser.dart';
 import '../domain/name_normalizer.dart';
 import 'pdf_text_extractor.dart';
@@ -20,6 +21,7 @@ class EditableDraftItem {
     required this.unit,
     this.pricePaise,
     this.rememberPackSize = false,
+    this.rememberCategory = false,
   });
 
   final String? upc;
@@ -33,6 +35,15 @@ class EditableDraftItem {
   String unit;
   int? pricePaise;
   bool rememberPackSize;
+  bool rememberCategory;
+
+  /// Changes the category from the review screen; remembered for the product.
+  void changeCategory(String next) {
+    if (next == category) return;
+    shelfLifeDays = shelfLifeForCategoryChange(category, next, shelfLifeDays);
+    category = next;
+    rememberCategory = true;
+  }
 
   OrderDraftItem toOrderDraftItem() {
     return OrderDraftItem(
@@ -47,6 +58,7 @@ class EditableDraftItem {
       unit: unit,
       pricePaise: pricePaise,
       rememberPackSize: rememberPackSize,
+      rememberCategory: rememberCategory,
     );
   }
 }
@@ -65,6 +77,7 @@ class ImportDraft {
     this.selfCheckWarnings = const [],
     this.parseErrorMessage,
     this.hasMixedOrderIds = false,
+    this.skippedItems = const [],
   });
 
   final String source;
@@ -79,6 +92,9 @@ class ImportDraft {
   final String? parseErrorMessage;
   final bool hasMixedOrderIds;
   final List<EditableDraftItem> items;
+
+  /// Items left out because the user chose to always skip them.
+  final List<EditableDraftItem> skippedItems;
 }
 
 class InvoiceImporter {
@@ -156,10 +172,14 @@ class InvoiceImporter {
               )
               .toList();
 
+    final skipKeys = await repository.skippedMatchKeys();
     final items = <EditableDraftItem>[];
+    final skipped = <EditableDraftItem>[];
     for (final inv in invoicesToImport) {
       for (final line in inv.lines) {
-        items.add(await _buildDraftItem(line));
+        final draft = await _buildDraftItem(line);
+        final key = NameNormalizer.normalize(line.name).matchKey;
+        (skipKeys.contains(key) ? skipped : items).add(draft);
       }
     }
 
@@ -184,6 +204,7 @@ class InvoiceImporter {
       selfCheckWarnings: warnings,
       hasMixedOrderIds: bundle.hasMixedOrderIds,
       items: items,
+      skippedItems: skipped,
     );
   }
 

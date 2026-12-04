@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app_version.dart';
 import '../home/common.dart' show SectionLabel;
 import 'online_settings.dart';
+import 'skipped_items_screen.dart';
 import '../providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -111,6 +112,26 @@ class SettingsScreen extends ConsumerWidget {
                   onChanged: (enabled) => ref
                       .read(repositoryProvider)
                       .updateSettings(shopEnabled: enabled),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.block),
+                  title: const Text('Skipped on import'),
+                  subtitle: Text(switch (ref
+                          .watch(skippedItemsProvider)
+                          .value
+                          ?.length ??
+                      0) {
+                    0 => 'Items you choose to always skip appear here',
+                    1 => '1 item',
+                    final n => '$n items',
+                  }),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const SkippedItemsScreen(),
+                    ),
+                  ),
                 ),
               ]),
               const SectionLabel('Account & family'),
