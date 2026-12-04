@@ -96,3 +96,28 @@ class SectionLabel extends StatelessWidget {
     );
   }
 }
+
+/// Icon for a product category (falls back to a generic basket).
+IconData categoryIcon(String category) {
+  const icons = <String, IconData>{
+    'dairy': Icons.local_drink_outlined,
+    'milk': Icons.local_drink_outlined,
+    'veg': Icons.eco_outlined,
+    'fruit': Icons.apple,
+    'egg': Icons.egg_outlined,
+    'bak': Icons.bakery_dining_outlined,
+    'bread': Icons.bakery_dining_outlined,
+    'staple': Icons.grain,
+    'grain': Icons.grain,
+    'meat': Icons.set_meal_outlined,
+    'fish': Icons.set_meal_outlined,
+    'snack': Icons.cookie_outlined,
+    'drink': Icons.coffee_outlined,
+    'beverage': Icons.coffee_outlined,
+  };
+  final c = category.toLowerCase();
+  for (final e in icons.entries) {
+    if (c.contains(e.key)) return e.value;
+  }
+  return Icons.shopping_basket_outlined;
+}

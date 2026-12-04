@@ -168,7 +168,7 @@ class _PantryTabState extends ConsumerState<PantryTab> {
                 child: Column(
                   children: [
                     for (var i = 0; i < visible.length; i++) ...[
-                      if (i > 0) const Divider(height: 1, indent: 40),
+                      if (i > 0) const Divider(height: 1, indent: 66),
                       _PantryRow(item: visible[i]),
                     ],
                   ],
@@ -227,16 +227,18 @@ class _PantryRow extends ConsumerWidget {
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 14, right: 0),
       horizontalTitleGap: 12,
-      minLeadingWidth: 0,
+      minLeadingWidth: 40,
       leading: Container(
-        width: 12,
-        height: 12,
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(
+          categoryIcon(item.product.category),
           color: color,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: color.withValues(alpha: 0.35), spreadRadius: 3),
-          ],
+          size: 22,
         ),
       ),
       title: Text(

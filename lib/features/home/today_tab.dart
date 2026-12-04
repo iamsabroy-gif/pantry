@@ -343,9 +343,9 @@ class _MonthCard extends ConsumerWidget {
         type: MaterialType.transparency,
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const StatsScreen())),
+          onTap: () =>
+              Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const StatsScreen())),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 12, 18),
             child: Row(

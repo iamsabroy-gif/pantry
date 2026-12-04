@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../domain/monthly_stats.dart';
 import '../../domain/units.dart';
+import '../home/common.dart' show categoryIcon;
 import '../providers.dart';
 
 /// Monthly spending and consumption for inventory items.
@@ -279,8 +280,9 @@ class _StatTile extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.zero,
+      color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -343,6 +345,12 @@ class _CategoryBreakdown extends StatelessWidget {
                   children: [
                     Row(
                       children: [
+                        Icon(
+                          categoryIcon(c.category),
+                          size: 18,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(child: Text(_categoryTitle(c.category))),
                         Text(
                           PantryUnits.formatPaise(c.paise),
@@ -364,10 +372,10 @@ class _CategoryBreakdown extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(8),
                       child: LinearProgressIndicator(
                         value: max > 0 ? c.paise / max : 0,
-                        minHeight: 6,
+                        minHeight: 8,
                         backgroundColor:
                             theme.colorScheme.surfaceContainerHighest,
                       ),
