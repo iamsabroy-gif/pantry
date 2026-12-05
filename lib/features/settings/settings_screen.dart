@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_version.dart';
 import '../home/common.dart' show SectionLabel;
+import 'app_theme_options.dart';
 import 'online_settings.dart';
 import '../providers.dart';
 
@@ -34,6 +35,8 @@ class SettingsScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
             children: [
+              const SectionLabel('Appearance'),
+              group([const AppearanceSettings()]),
               const SectionLabel('Reminders'),
               group([
                 SwitchListTile(

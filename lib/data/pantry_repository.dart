@@ -872,6 +872,8 @@ class PantryRepository {
     String? serverUrl,
     bool clearServerUrl = false,
     bool? requireSignIn,
+    String? themeColor,
+    String? themeMode,
   }) async {
     await getSettings();
     await (_db.update(_db.appSettings)..where((s) => s.id.equals(1))).write(
@@ -900,6 +902,9 @@ class PantryRepository {
         requireSignIn: requireSignIn != null
             ? Value(requireSignIn)
             : const Value.absent(),
+        themeColor:
+            themeColor != null ? Value(themeColor) : const Value.absent(),
+        themeMode: themeMode != null ? Value(themeMode) : const Value.absent(),
       ),
     );
   }

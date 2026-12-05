@@ -2524,6 +2524,30 @@ class $AppSettingsTable extends AppSettings
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _themeColorMeta = const VerificationMeta(
+    'themeColor',
+  );
+  @override
+  late final GeneratedColumn<String> themeColor = GeneratedColumn<String>(
+    'theme_color',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('green'),
+  );
+  static const VerificationMeta _themeModeMeta = const VerificationMeta(
+    'themeMode',
+  );
+  @override
+  late final GeneratedColumn<String> themeMode = GeneratedColumn<String>(
+    'theme_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('system'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2536,6 +2560,8 @@ class $AppSettingsTable extends AppSettings
     onlineEnabled,
     serverUrl,
     requireSignIn,
+    themeColor,
+    themeMode,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2624,6 +2650,18 @@ class $AppSettingsTable extends AppSettings
         ),
       );
     }
+    if (data.containsKey('theme_color')) {
+      context.handle(
+        _themeColorMeta,
+        themeColor.isAcceptableOrUnknown(data['theme_color']!, _themeColorMeta),
+      );
+    }
+    if (data.containsKey('theme_mode')) {
+      context.handle(
+        _themeModeMeta,
+        themeMode.isAcceptableOrUnknown(data['theme_mode']!, _themeModeMeta),
+      );
+    }
     return context;
   }
 
@@ -2673,6 +2711,14 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.bool,
         data['${effectivePrefix}require_sign_in'],
       )!,
+      themeColor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}theme_color'],
+      )!,
+      themeMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}theme_mode'],
+      )!,
     );
   }
 
@@ -2699,6 +2745,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
 
   /// Ask for sign-in before the app opens (only while online is on).
   final bool requireSignIn;
+
+  /// Accent colour: an [AppColor] name.
+  final String themeColor;
+
+  /// 'system', 'light' or 'dark'.
+  final String themeMode;
   const AppSetting({
     required this.id,
     required this.notificationsEnabled,
@@ -2710,6 +2762,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     required this.onlineEnabled,
     this.serverUrl,
     required this.requireSignIn,
+    required this.themeColor,
+    required this.themeMode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2726,6 +2780,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       map['server_url'] = Variable<String>(serverUrl);
     }
     map['require_sign_in'] = Variable<bool>(requireSignIn);
+    map['theme_color'] = Variable<String>(themeColor);
+    map['theme_mode'] = Variable<String>(themeMode);
     return map;
   }
 
@@ -2743,6 +2799,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ? const Value.absent()
           : Value(serverUrl),
       requireSignIn: Value(requireSignIn),
+      themeColor: Value(themeColor),
+      themeMode: Value(themeMode),
     );
   }
 
@@ -2764,6 +2822,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       onlineEnabled: serializer.fromJson<bool>(json['onlineEnabled']),
       serverUrl: serializer.fromJson<String?>(json['serverUrl']),
       requireSignIn: serializer.fromJson<bool>(json['requireSignIn']),
+      themeColor: serializer.fromJson<String>(json['themeColor']),
+      themeMode: serializer.fromJson<String>(json['themeMode']),
     );
   }
   @override
@@ -2780,6 +2840,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'onlineEnabled': serializer.toJson<bool>(onlineEnabled),
       'serverUrl': serializer.toJson<String?>(serverUrl),
       'requireSignIn': serializer.toJson<bool>(requireSignIn),
+      'themeColor': serializer.toJson<String>(themeColor),
+      'themeMode': serializer.toJson<String>(themeMode),
     };
   }
 
@@ -2794,6 +2856,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     bool? onlineEnabled,
     Value<String?> serverUrl = const Value.absent(),
     bool? requireSignIn,
+    String? themeColor,
+    String? themeMode,
   }) => AppSetting(
     id: id ?? this.id,
     notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
@@ -2805,6 +2869,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     onlineEnabled: onlineEnabled ?? this.onlineEnabled,
     serverUrl: serverUrl.present ? serverUrl.value : this.serverUrl,
     requireSignIn: requireSignIn ?? this.requireSignIn,
+    themeColor: themeColor ?? this.themeColor,
+    themeMode: themeMode ?? this.themeMode,
   );
   AppSetting copyWithCompanion(AppSettingsCompanion data) {
     return AppSetting(
@@ -2830,6 +2896,10 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       requireSignIn: data.requireSignIn.present
           ? data.requireSignIn.value
           : this.requireSignIn,
+      themeColor: data.themeColor.present
+          ? data.themeColor.value
+          : this.themeColor,
+      themeMode: data.themeMode.present ? data.themeMode.value : this.themeMode,
     );
   }
 
@@ -2845,7 +2915,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('newLayout: $newLayout, ')
           ..write('onlineEnabled: $onlineEnabled, ')
           ..write('serverUrl: $serverUrl, ')
-          ..write('requireSignIn: $requireSignIn')
+          ..write('requireSignIn: $requireSignIn, ')
+          ..write('themeColor: $themeColor, ')
+          ..write('themeMode: $themeMode')
           ..write(')'))
         .toString();
   }
@@ -2862,6 +2934,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     onlineEnabled,
     serverUrl,
     requireSignIn,
+    themeColor,
+    themeMode,
   );
   @override
   bool operator ==(Object other) =>
@@ -2876,7 +2950,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.newLayout == this.newLayout &&
           other.onlineEnabled == this.onlineEnabled &&
           other.serverUrl == this.serverUrl &&
-          other.requireSignIn == this.requireSignIn);
+          other.requireSignIn == this.requireSignIn &&
+          other.themeColor == this.themeColor &&
+          other.themeMode == this.themeMode);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
@@ -2890,6 +2966,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<bool> onlineEnabled;
   final Value<String?> serverUrl;
   final Value<bool> requireSignIn;
+  final Value<String> themeColor;
+  final Value<String> themeMode;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.notificationsEnabled = const Value.absent(),
@@ -2901,6 +2979,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.onlineEnabled = const Value.absent(),
     this.serverUrl = const Value.absent(),
     this.requireSignIn = const Value.absent(),
+    this.themeColor = const Value.absent(),
+    this.themeMode = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -2913,6 +2993,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.onlineEnabled = const Value.absent(),
     this.serverUrl = const Value.absent(),
     this.requireSignIn = const Value.absent(),
+    this.themeColor = const Value.absent(),
+    this.themeMode = const Value.absent(),
   });
   static Insertable<AppSetting> custom({
     Expression<int>? id,
@@ -2925,6 +3007,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Expression<bool>? onlineEnabled,
     Expression<String>? serverUrl,
     Expression<bool>? requireSignIn,
+    Expression<String>? themeColor,
+    Expression<String>? themeMode,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2938,6 +3022,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       if (onlineEnabled != null) 'online_enabled': onlineEnabled,
       if (serverUrl != null) 'server_url': serverUrl,
       if (requireSignIn != null) 'require_sign_in': requireSignIn,
+      if (themeColor != null) 'theme_color': themeColor,
+      if (themeMode != null) 'theme_mode': themeMode,
     });
   }
 
@@ -2952,6 +3038,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<bool>? onlineEnabled,
     Value<String?>? serverUrl,
     Value<bool>? requireSignIn,
+    Value<String>? themeColor,
+    Value<String>? themeMode,
   }) {
     return AppSettingsCompanion(
       id: id ?? this.id,
@@ -2964,6 +3052,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       onlineEnabled: onlineEnabled ?? this.onlineEnabled,
       serverUrl: serverUrl ?? this.serverUrl,
       requireSignIn: requireSignIn ?? this.requireSignIn,
+      themeColor: themeColor ?? this.themeColor,
+      themeMode: themeMode ?? this.themeMode,
     );
   }
 
@@ -3000,6 +3090,12 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (requireSignIn.present) {
       map['require_sign_in'] = Variable<bool>(requireSignIn.value);
     }
+    if (themeColor.present) {
+      map['theme_color'] = Variable<String>(themeColor.value);
+    }
+    if (themeMode.present) {
+      map['theme_mode'] = Variable<String>(themeMode.value);
+    }
     return map;
   }
 
@@ -3015,7 +3111,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('newLayout: $newLayout, ')
           ..write('onlineEnabled: $onlineEnabled, ')
           ..write('serverUrl: $serverUrl, ')
-          ..write('requireSignIn: $requireSignIn')
+          ..write('requireSignIn: $requireSignIn, ')
+          ..write('themeColor: $themeColor, ')
+          ..write('themeMode: $themeMode')
           ..write(')'))
         .toString();
   }
@@ -5071,6 +5169,8 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<bool> onlineEnabled,
       Value<String?> serverUrl,
       Value<bool> requireSignIn,
+      Value<String> themeColor,
+      Value<String> themeMode,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
     AppSettingsCompanion Function({
@@ -5084,6 +5184,8 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<bool> onlineEnabled,
       Value<String?> serverUrl,
       Value<bool> requireSignIn,
+      Value<String> themeColor,
+      Value<String> themeMode,
     });
 
 class $$AppSettingsTableFilterComposer
@@ -5142,6 +5244,16 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<bool> get requireSignIn => $composableBuilder(
     column: $table.requireSignIn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get themeColor => $composableBuilder(
+    column: $table.themeColor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5204,6 +5316,16 @@ class $$AppSettingsTableOrderingComposer
     column: $table.requireSignIn,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get themeColor => $composableBuilder(
+    column: $table.themeColor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppSettingsTableAnnotationComposer
@@ -5256,6 +5378,14 @@ class $$AppSettingsTableAnnotationComposer
     column: $table.requireSignIn,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get themeColor => $composableBuilder(
+    column: $table.themeColor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get themeMode =>
+      $composableBuilder(column: $table.themeMode, builder: (column) => column);
 }
 
 class $$AppSettingsTableTableManager
@@ -5299,6 +5429,8 @@ class $$AppSettingsTableTableManager
                 Value<bool> onlineEnabled = const Value.absent(),
                 Value<String?> serverUrl = const Value.absent(),
                 Value<bool> requireSignIn = const Value.absent(),
+                Value<String> themeColor = const Value.absent(),
+                Value<String> themeMode = const Value.absent(),
               }) => AppSettingsCompanion(
                 id: id,
                 notificationsEnabled: notificationsEnabled,
@@ -5310,6 +5442,8 @@ class $$AppSettingsTableTableManager
                 onlineEnabled: onlineEnabled,
                 serverUrl: serverUrl,
                 requireSignIn: requireSignIn,
+                themeColor: themeColor,
+                themeMode: themeMode,
               ),
           createCompanionCallback:
               ({
@@ -5323,6 +5457,8 @@ class $$AppSettingsTableTableManager
                 Value<bool> onlineEnabled = const Value.absent(),
                 Value<String?> serverUrl = const Value.absent(),
                 Value<bool> requireSignIn = const Value.absent(),
+                Value<String> themeColor = const Value.absent(),
+                Value<String> themeMode = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
                 notificationsEnabled: notificationsEnabled,
@@ -5334,6 +5470,8 @@ class $$AppSettingsTableTableManager
                 onlineEnabled: onlineEnabled,
                 serverUrl: serverUrl,
                 requireSignIn: requireSignIn,
+                themeColor: themeColor,
+                themeMode: themeMode,
               ),
           withReferenceMapper: (p0) => p0
               .map(

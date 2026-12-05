@@ -7,6 +7,7 @@ import 'features/auth/sign_in_screen.dart';
 import 'features/family/family_controller.dart';
 import 'features/import/review_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/settings/app_theme_options.dart';
 import 'features/providers.dart';
 import 'services/shared_pdf_receiver.dart';
 
@@ -67,12 +68,17 @@ class _PantryAppState extends ConsumerState<PantryApp>
     );
   }
 
-  ThemeData _buildTheme(Brightness brightness) {
+  ThemeData _buildTheme(Brightness brightness, Color seed) {
     final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF1B7A5A),
+      seedColor: seed,
       brightness: brightness,
     );
     final isLight = brightness == Brightness.light;
+    // Light background with a hint of the chosen colour.
+    final lightBackground = Color.alphaBlend(
+      scheme.primary.withValues(alpha: 0.05),
+      Colors.white,
+    );
 
     final base = ThemeData(colorScheme: scheme, useMaterial3: true).textTheme;
     final textTheme = base.copyWith(
@@ -87,16 +93,14 @@ class _PantryAppState extends ConsumerState<PantryApp>
     return ThemeData(
       colorScheme: scheme,
       useMaterial3: true,
-      scaffoldBackgroundColor: isLight
-          ? const Color(0xFFF3F7F5)
-          : scheme.surface,
+      scaffoldBackgroundColor: isLight ? lightBackground : scheme.surface,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        backgroundColor: isLight ? const Color(0xFFF3F7F5) : scheme.surface,
+        backgroundColor: isLight ? lightBackground : scheme.surface,
         titleTextStyle: base.headlineSmall?.copyWith(
           fontSize: 24,
           fontWeight: FontWeight.w800,
@@ -221,14 +225,15 @@ class _PantryAppState extends ConsumerState<PantryApp>
   Widget build(BuildContext context) {
     // Keeps family sharing alive, so it syncs in the background while open.
     ref.listen(familyProvider, (_, _) {});
+    final seed = ref.watch(appColorProvider).seed;
     return MaterialApp(
       title: 'Pantry',
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
       debugShowCheckedModeBanner: false,
-      theme: _buildTheme(Brightness.light),
-      darkTheme: _buildTheme(Brightness.dark),
-      themeMode: ThemeMode.system,
+      theme: _buildTheme(Brightness.light, seed),
+      darkTheme: _buildTheme(Brightness.dark, seed),
+      themeMode: ref.watch(appThemeModeProvider),
       home: switch (ref.watch(requireSignInProvider)) {
         null => const Scaffold(
           body: Center(child: CircularProgressIndicator()),

@@ -102,6 +102,10 @@ class AppSettings extends Table {
   /// Ask for sign-in before the app opens (only while online is on).
   BoolColumn get requireSignIn =>
       boolean().withDefault(const Constant(false))();
+  /// Accent colour: an [AppColor] name.
+  TextColumn get themeColor => text().withDefault(const Constant('green'))();
+  /// 'system', 'light' or 'dark'.
+  TextColumn get themeMode => text().withDefault(const Constant('system'))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -117,7 +121,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -161,6 +165,10 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(appSettings, appSettings.onlineEnabled);
             await m.addColumn(appSettings, appSettings.serverUrl);
             await m.addColumn(appSettings, appSettings.requireSignIn);
+          }
+          if (from < 8) {
+            await m.addColumn(appSettings, appSettings.themeColor);
+            await m.addColumn(appSettings, appSettings.themeMode);
           }
         },
       );
