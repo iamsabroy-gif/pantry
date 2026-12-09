@@ -94,6 +94,28 @@ jobs:
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk pantry-32bit.apk
           ls -l pantry.apk pantry-32bit.apk
 
+      - name: Build App Bundle (Google Play upload file)
+        if: steps.signing.outputs.skip != 'true'
+        run: |
+          # Same version, defines and signing key as the APKs. Play builds the
+          # per-device APKs from this file; it is not for installing on a phone.
+          flutter build appbundle --release \
+            --target-platform android-arm64,android-arm \
+            --dart-define-from-file=env.json \
+            --build-name=${{ steps.version.outputs.name }} \
+            --build-number=${{ github.run_number }} \
+            --dart-define=APP_VERSION=${{ steps.version.outputs.name }} \
+            --dart-define=APP_BUILD=${{ github.run_number }} \
+            --dart-define=APP_COMMIT=${{ steps.version.outputs.commit }} \
+            --dart-define=APP_BRANCH=${{ github.ref_name }}
+          cp build/app/outputs/bundle/release/app-release.aab pantry.aab
+          ls -l pantry.aab
+          # Fail the run if the bundle was signed with the debug key.
+          if keytool -printcert -jarfile pantry.aab | grep -qi "Android Debug"; then
+            echo "::error::pantry.aab is signed with the debug key, not the release key."
+            exit 1
+          fi
+
       - name: Publish release
         if: steps.signing.outputs.skip != 'true'
         uses: softprops/action-gh-release@v2
@@ -106,7 +128,9 @@ jobs:
             The app shows this under Settings > App version.
             Install on Android: download `pantry.apk` below and open it.
             Only for older or very cheap 32-bit phones (if `pantry.apk` says "App not installed"): use `pantry-32bit.apk`.
+            `pantry.aab` is the Google Play upload file, not for installing on a phone.
           files: |
             pantry.apk
             pantry-32bit.apk
+            pantry.aab
           make_latest: ${{ github.ref_name == 'main' }}
