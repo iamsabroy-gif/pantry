@@ -135,13 +135,15 @@ class _UseFirstCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final color = expiryColor(context, item.status());
+    final heroTag = itemHeroTag(HeroSource.today, item.product.id);
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => ItemDetailScreen(productId: item.product.id),
+            builder: (_) =>
+                ItemDetailScreen(productId: item.product.id, heroTag: heroTag),
           ),
         ),
         child: IntrinsicHeight(
@@ -155,11 +157,24 @@ class _UseFirstCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        item.product.name,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        children: [
+                          ItemIcon(
+                            category: item.product.category,
+                            color: color,
+                            size: 28,
+                            heroTag: heroTag,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              item.product.name,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 2),
                       Text.rich(

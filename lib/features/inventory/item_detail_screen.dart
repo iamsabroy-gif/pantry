@@ -4,13 +4,18 @@ import 'package:intl/intl.dart';
 
 import '../../data/database.dart';
 import '../../domain/units.dart';
+import '../home/common.dart' show ItemIcon, expiryColor;
 import '../providers.dart';
 import '../undo_snackbar.dart';
 
 class ItemDetailScreen extends ConsumerWidget {
-  const ItemDetailScreen({super.key, required this.productId});
+  const ItemDetailScreen({super.key, required this.productId, this.heroTag});
 
   final String productId;
+
+  /// Tag of the list icon this screen was opened from. The icon then flies
+  /// into the header (shared-element transition). Null: no Hero.
+  final Object? heroTag;
 
   Future<void> _editShelfLife(
     BuildContext context,
@@ -56,8 +61,9 @@ class ItemDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     StockBatch batch,
   ) async {
-    final ctrl =
-        TextEditingController(text: PantryUnits.formatNumber(batch.remaining));
+    final ctrl = TextEditingController(
+      text: PantryUnits.formatNumber(batch.remaining),
+    );
     final next = await showDialog<double>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -119,9 +125,8 @@ class ItemDetailScreen extends ConsumerWidget {
     final detailAsync = ref.watch(productDetailProvider(productId));
 
     return detailAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (e, _) => Scaffold(
         appBar: AppBar(),
         body: Center(child: Text('Error: $e')),
@@ -147,6 +152,13 @@ class ItemDetailScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(16),
                   child: Row(
                     children: [
+                      ItemIcon(
+                        category: p.category,
+                        color: expiryColor(context, item.status()),
+                        size: 64,
+                        heroTag: heroTag,
+                      ),
+                      const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,9 +167,7 @@ class ItemDetailScreen extends ConsumerWidget {
                               item.hasActive
                                   ? '${item.formattedRemaining()} left'
                                   : 'Out of stock',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
+                              style: Theme.of(context).textTheme.headlineSmall
                                   ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 6),
@@ -214,9 +224,9 @@ class ItemDetailScreen extends ConsumerWidget {
               Text(
                 'BATCHES',
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: scheme.primary,
-                    ),
+                  fontWeight: FontWeight.bold,
+                  color: scheme.primary,
+                ),
               ),
               const SizedBox(height: 8),
               if (item.batches.isEmpty)
@@ -240,16 +250,12 @@ class ItemDetailScreen extends ConsumerWidget {
                                   batch.remaining,
                                   batch.unit,
                                 ),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
+                                style: Theme.of(context).textTheme.titleMedium
                                     ?.copyWith(fontWeight: FontWeight.bold),
                               ),
                               Text(
                                 ' / ${PantryUnits.formatQuantity(batch.quantity, batch.unit)}',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
+                                style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(color: scheme.onSurfaceVariant),
                               ),
                               const Spacer(),
@@ -264,9 +270,7 @@ class ItemDetailScreen extends ConsumerWidget {
                             'Bought: ${DateFormat.yMMMd().format(batch.purchasedAt)}'
                             '${batch.pricePaise != null ? '  •  ${PantryUnits.formatPaise(batch.pricePaise!)}' : ''}'
                             '  •  Expires: ${DateFormat.yMMMd().format(batch.expiresAt)}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
+                            style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: scheme.onSurfaceVariant),
                           ),
                           if (batch.state == 'active') ...[
@@ -286,21 +290,21 @@ class ItemDetailScreen extends ConsumerWidget {
                                   child: const Text('Edit expiry'),
                                 ),
                                 FilledButton.tonal(
-                                  onPressed: () => StockActions(context, ref)
-                                      .run(
-                                    (repo) =>
-                                        repo.closeBatch(batch.id, 'used'),
-                                    message: 'Marked as used up.',
-                                  ),
+                                  onPressed: () =>
+                                      StockActions(context, ref).run(
+                                        (repo) =>
+                                            repo.closeBatch(batch.id, 'used'),
+                                        message: 'Marked as used up.',
+                                      ),
                                   child: const Text('Used'),
                                 ),
                                 TextButton(
-                                  onPressed: () => StockActions(context, ref)
-                                      .run(
-                                    (repo) =>
-                                        repo.closeBatch(batch.id, 'wasted'),
-                                    message: 'Marked as wasted.',
-                                  ),
+                                  onPressed: () =>
+                                      StockActions(context, ref).run(
+                                        (repo) =>
+                                            repo.closeBatch(batch.id, 'wasted'),
+                                        message: 'Marked as wasted.',
+                                      ),
                                   child: const Text('Wasted'),
                                 ),
                               ],

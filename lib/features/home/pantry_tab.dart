@@ -218,9 +218,11 @@ class _PantryRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final color = expiryColor(context, item.status());
+    final heroTag = itemHeroTag(HeroSource.pantry, item.product.id);
     void openDetail() => Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ItemDetailScreen(productId: item.product.id),
+        builder: (_) =>
+            ItemDetailScreen(productId: item.product.id, heroTag: heroTag),
       ),
     );
 
@@ -228,18 +230,10 @@ class _PantryRow extends ConsumerWidget {
       contentPadding: const EdgeInsets.only(left: 14, right: 0),
       horizontalTitleGap: 12,
       minLeadingWidth: 40,
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(
-          categoryIcon(item.product.category),
-          color: color,
-          size: 22,
-        ),
+      leading: ItemIcon(
+        category: item.product.category,
+        color: color,
+        heroTag: heroTag,
       ),
       title: Text(
         item.product.name,
@@ -330,7 +324,16 @@ class _FinishedScreen extends ConsumerWidget {
               separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, i) {
                 final item = finished[i];
+                final heroTag = itemHeroTag(
+                  HeroSource.finished,
+                  item.product.id,
+                );
                 return ListTile(
+                  leading: ItemIcon(
+                    category: item.product.category,
+                    color: expiryColor(context, null),
+                    heroTag: heroTag,
+                  ),
                   title: Text(item.product.name),
                   subtitle: Text(
                     item.closedBatches.isNotEmpty
@@ -340,8 +343,10 @@ class _FinishedScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) =>
-                          ItemDetailScreen(productId: item.product.id),
+                      builder: (_) => ItemDetailScreen(
+                        productId: item.product.id,
+                        heroTag: heroTag,
+                      ),
                     ),
                   ),
                 );

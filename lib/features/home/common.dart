@@ -121,3 +121,56 @@ IconData categoryIcon(String category) {
   }
   return Icons.shopping_basket_outlined;
 }
+
+/// Lists that open [ItemDetailScreen] with a shared-element (Hero) icon.
+///
+/// The Today and Pantry tabs live in one route (an IndexedStack), so the same
+/// product can be on screen twice. Each list uses its own prefix so that no two
+/// heroes in a route share a tag.
+enum HeroSource { today, pantry, finished }
+
+/// Hero tag for the icon of product [productId] in list [source].
+String itemHeroTag(HeroSource source, String productId) =>
+    '${source.name}-$productId';
+
+/// Rounded category icon for a product, tinted with [color].
+///
+/// With a [heroTag], the icon flies between a list and the item detail screen.
+/// The tile is drawn at a 40 px reference size and scaled, so it resizes
+/// smoothly during the flight. When the platform asks for reduced motion
+/// (`MediaQuery.disableAnimations`), no Hero is used.
+class ItemIcon extends StatelessWidget {
+  const ItemIcon({
+    super.key,
+    required this.category,
+    required this.color,
+    this.size = 40,
+    this.heroTag,
+  });
+
+  final String category;
+  final Color color;
+  final double size;
+  final Object? heroTag;
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = SizedBox.square(
+      dimension: size,
+      child: FittedBox(
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(categoryIcon(category), color: color, size: 22),
+        ),
+      ),
+    );
+    final tag = heroTag;
+    if (tag == null || MediaQuery.disableAnimationsOf(context)) return tile;
+    return Hero(tag: tag, child: tile);
+  }
+}
