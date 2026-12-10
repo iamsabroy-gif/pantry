@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -21,6 +22,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   DateTime _month = MonthlyStats.monthStart(DateTime.now());
   _ItemFilter _filter = _ItemFilter.all;
 
+  /// Last report shown. While the next month loads, it stays on screen so the
+  /// charts animate from the old values to the new ones instead of flashing a
+  /// spinner.
+  MonthlyReport? _shown;
+
   bool get _isCurrentMonth =>
       _month == MonthlyStats.monthStart(DateTime.now());
 
@@ -33,6 +39,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   @override
   Widget build(BuildContext context) {
     final reportAsync = ref.watch(monthlyReportProvider(_month));
+    final loaded = reportAsync.value;
+    if (loaded != null) _shown = loaded;
+    final shown = _shown;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Monthly stats')),
@@ -46,7 +55,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ),
           Expanded(
             child: reportAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => shown == null || shown.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : _ReportView(
+                      report: shown,
+                      filter: _filter,
+                      onFilter: (f) => setState(() => _filter = f),
+                    ),
               error: (e, _) => Center(child: Text('Error: $e')),
               data: (report) => report.isEmpty
                   ? const _EmptyMonth()
@@ -152,6 +167,12 @@ class _ReportView extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
         _SummaryGrid(report: report),
+        if (report.usedPaise + report.wastedPaise > 0) ...[
+          const SizedBox(height: 20),
+          const _SectionTitle('Used vs wasted'),
+          const SizedBox(height: 8),
+          _UsedWastedChart(report: report),
+        ],
         if (report.categories.isNotEmpty) ...[
           const SizedBox(height: 20),
           const _SectionTitle('Spending by category'),
@@ -371,19 +392,179 @@ class _CategoryBreakdown extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: max > 0 ? c.paise / max : 0,
-                        minHeight: 8,
-                        backgroundColor:
-                            theme.colorScheme.surfaceContainerHighest,
-                      ),
+                    _CategoryBar(
+                      key: ValueKey(c.category),
+                      fraction: max > 0 ? c.paise / max : 0,
                     ),
                   ],
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Animation time for the stats charts; zero when the platform asks for
+/// reduced motion.
+Duration _chartDuration(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context)
+    ? Duration.zero
+    : const Duration(milliseconds: 300);
+
+/// Donut of this month's consumed value: used vs wasted.
+///
+/// The wasted slice is also drawn thicker, so the two parts differ in shape
+/// and not only in colour (the primary colour can be red or orange).
+class _UsedWastedChart extends StatelessWidget {
+  const _UsedWastedChart({required this.report});
+
+  final MonthlyReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final used = report.usedPaise;
+    final wasted = report.wastedPaise;
+    final wastePercent = ((report.wasteRate ?? 0) * 100).round();
+    final usedText = PantryUnits.formatPaise(used);
+    final wastedText = PantryUnits.formatPaise(wasted);
+
+    Widget legend(Color color, String label, String value) => Row(
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Text(label)),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+      ],
+    );
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Semantics(
+              container: true,
+              label:
+                  'Used $usedText, wasted $wastedText, '
+                  '$wastePercent percent wasted',
+              child: ExcludeSemantics(
+                child: SizedBox.square(
+                  dimension: 120,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      PieChart(
+                        PieChartData(
+                          startDegreeOffset: -90,
+                          sectionsSpace: wasted > 0 && used > 0 ? 2 : 0,
+                          centerSpaceRadius: 36,
+                          pieTouchData: PieTouchData(enabled: false),
+                          sections: [
+                            PieChartSectionData(
+                              value: used.toDouble(),
+                              color: scheme.primary,
+                              radius: 18,
+                              showTitle: false,
+                            ),
+                            PieChartSectionData(
+                              value: wasted.toDouble(),
+                              color: scheme.error,
+                              radius: 24,
+                              showTitle: false,
+                            ),
+                          ],
+                        ),
+                        duration: _chartDuration(context),
+                        curve: Curves.easeOutCubic,
+                      ),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$wastePercent%',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'wasted',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  legend(scheme.primary, 'Used', usedText),
+                  const SizedBox(height: 10),
+                  legend(scheme.error, 'Wasted', wastedText),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Value taken out of stock this month.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Horizontal bar for one category. It grows from zero when first shown and
+/// moves to the new length when the month changes.
+class _CategoryBar extends StatelessWidget {
+  const _CategoryBar({super.key, required this.fraction});
+
+  final double fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: fraction.clamp(0.0, 1.0)),
+      duration: _chartDuration(context),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, _) => Container(
+        height: 8,
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: value,
+          child: Container(
+            decoration: BoxDecoration(
+              color: scheme.primary,
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
         ),
       ),
     );
