@@ -6,7 +6,9 @@ import 'package:testapp/app.dart';
 import 'package:testapp/data/database.dart';
 import 'package:testapp/data/pantry_repository.dart';
 import 'package:testapp/features/home/home_screen.dart';
+import 'package:testapp/features/home/pantry_tab.dart';
 import 'package:testapp/features/providers.dart';
+import 'package:testapp/features/staggered_entry.dart';
 import 'package:testapp/services/reminder_service.dart';
 
 class _FixedToday extends TodayNotifier {
@@ -175,5 +177,51 @@ void main() {
     await settle(tester);
     expect(find.text('Toned Milk marked as wasted.'), findsOneWidget);
     expect(find.text('Finished items (1)'), findsOneWidget);
+  });
+
+  testWidgets('Pantry rows fade in when the tab is first opened, not again', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const MaterialApp(home: HomeScreen()),
+      seed: (repo) async {
+        await repo.addManualItem(item: _item('Toned Milk', shelf: 5));
+        await repo.addManualItem(item: _item('Paneer', shelf: 3));
+      },
+    );
+    await settle(tester);
+
+    double rowOpacity() => tester
+        .widget<Opacity>(
+          find
+              .descendant(
+                of: find.descendant(
+                  of: find.byType(PantryTab, skipOffstage: false),
+                  matching: find.byType(StaggeredEntry, skipOffstage: false),
+                ),
+                matching: find.byType(Opacity, skipOffstage: false),
+              )
+              .first,
+        )
+        .opacity;
+
+    // Built while hidden in the IndexedStack, but not yet played.
+    expect(rowOpacity(), 0);
+
+    await tester.tap(find.text('Pantry'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(rowOpacity(), allOf(greaterThan(0), lessThan(1)));
+    await settle(tester);
+    expect(rowOpacity(), 1);
+
+    // Back to Today and to Pantry again: no replay.
+    await tester.tap(find.text('Today'));
+    await settle(tester);
+    await tester.tap(find.text('Pantry'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(rowOpacity(), 1);
   });
 }

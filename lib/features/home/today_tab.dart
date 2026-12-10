@@ -9,6 +9,7 @@ import '../inventory/stock_sheets.dart' show pickInvoicePdf;
 import '../inventory/item_detail_screen.dart';
 import '../providers.dart';
 import '../reorder/reorder_list_state.dart';
+import '../staggered_entry.dart';
 import '../settings/settings_screen.dart';
 import '../stats/stats_screen.dart';
 import 'common.dart';
@@ -101,25 +102,32 @@ class TodayTab extends ConsumerWidget {
       body: inventoryAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error loading inventory: $e')),
-        data: (_) => ListView(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
-          children: [
-            SectionLabel('Use first'),
-            if (useFirst.isEmpty)
-              _AllGoodCard(inStock: inStock, onOpenPantry: onOpenPantry)
-            else
-              for (final item in useFirst)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _UseFirstCard(item: item),
-                ),
-            if (runningOut.isNotEmpty) ...[
-              SectionLabel('Running out (${runningOut.length})'),
-              _RunningOutCard(names: runningOut, onOpenShop: onOpenShop),
+        // Sections and cards come into view one after the other, the first
+        // time the tab is shown.
+        data: (_) => EntryGate(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+            children: [
+              for (final (i, child) in <Widget>[
+                SectionLabel('Use first'),
+                if (useFirst.isEmpty)
+                  _AllGoodCard(inStock: inStock, onOpenPantry: onOpenPantry)
+                else
+                  for (final item in useFirst)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _UseFirstCard(item: item),
+                    ),
+                if (runningOut.isNotEmpty) ...[
+                  SectionLabel('Running out (${runningOut.length})'),
+                  _RunningOutCard(names: runningOut, onOpenShop: onOpenShop),
+                ],
+                SectionLabel('This month'),
+                _MonthCard(month: MonthlyStats.monthStart(today)),
+              ].indexed)
+                StaggeredEntry(index: i, child: child),
             ],
-            SectionLabel('This month'),
-            _MonthCard(month: MonthlyStats.monthStart(today)),
-          ],
+          ),
         ),
       ),
     );

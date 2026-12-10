@@ -7,6 +7,7 @@ import '../inventory/stock_sheets.dart'
 import '../inventory/item_detail_screen.dart';
 import '../orders/orders_screen.dart';
 import '../providers.dart';
+import '../staggered_entry.dart';
 import 'common.dart';
 
 enum _PantrySort { expiry, name, recent }
@@ -109,100 +110,106 @@ class _PantryTabState extends ConsumerState<PantryTab> {
       body: inventoryAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error loading inventory: $e')),
-        data: (_) => ListView(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-          children: [
-            TextField(
-              controller: _searchCtrl,
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: 'Search pantry',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.close),
-                        tooltip: 'Clear search',
-                        onPressed: () => setState(() {
-                          _query = '';
-                          _searchCtrl.clear();
-                        }),
-                      ),
-              ),
-            ),
-            if (categories.length > 1)
-              SizedBox(
-                height: 48,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.only(top: 8),
-                  children: [
-                    for (final c in [null, ...categories])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text(c == null ? 'All' : _titleCase(c)),
-                          selected: _category == c,
-                          onSelected: (_) => setState(() => _category = c),
+        data: (_) => EntryGate(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+            children: [
+              TextField(
+                controller: _searchCtrl,
+                onChanged: (v) => setState(() => _query = v),
+                decoration: InputDecoration(
+                  hintText: 'Search pantry',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close),
+                          tooltip: 'Clear search',
+                          onPressed: () => setState(() {
+                            _query = '';
+                            _searchCtrl.clear();
+                          }),
                         ),
-                      ),
-                  ],
                 ),
               ),
-            const SizedBox(height: 8),
-            if (visible.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 32),
-                child: Text(
-                  active.isEmpty
-                      ? 'Your pantry is empty.\nImport an invoice (Blinkit, Instamart or Zepto) from '
-                            'Today, or add an item.'
-                      : 'No matching items.',
-                  textAlign: TextAlign.center,
+              if (categories.length > 1)
+                SizedBox(
+                  height: 48,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.only(top: 8),
+                    children: [
+                      for (final c in [null, ...categories])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            label: Text(c == null ? 'All' : _titleCase(c)),
+                            selected: _category == c,
+                            onSelected: (_) => setState(() => _category = c),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              )
-            else
+              const SizedBox(height: 8),
+              if (visible.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  child: Text(
+                    active.isEmpty
+                        ? 'Your pantry is empty.\nImport an invoice (Blinkit, Instamart or Zepto) from '
+                              'Today, or add an item.'
+                        : 'No matching items.',
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              else
+                Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < visible.length; i++) ...[
+                        if (i > 0) const Divider(height: 1, indent: 66),
+                        // Rows fade in one after the other on first show.
+                        StaggeredEntry(
+                          index: i,
+                          child: _PantryRow(item: visible[i]),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 12),
               Card(
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
-                    for (var i = 0; i < visible.length; i++) ...[
-                      if (i > 0) const Divider(height: 1, indent: 66),
-                      _PantryRow(item: visible[i]),
-                    ],
+                    ListTile(
+                      leading: const Icon(Icons.history),
+                      title: Text('Finished items (${finished.length})'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const _FinishedScreen(),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.receipt_long_outlined),
+                      title: const Text('Purchase history'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                      ),
+                    ),
                   ],
                 ),
               ),
-            const SizedBox(height: 12),
-            Card(
-              margin: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.history),
-                    title: Text('Finished items (${finished.length})'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const _FinishedScreen(),
-                      ),
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.receipt_long_outlined),
-                    title: const Text('Purchase history'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const OrdersScreen()),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
