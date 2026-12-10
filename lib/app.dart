@@ -7,6 +7,7 @@ import 'features/auth/sign_in_screen.dart';
 import 'features/family/family_controller.dart';
 import 'features/import/review_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/page_transitions.dart';
 import 'features/settings/app_theme_options.dart';
 import 'features/providers.dart';
 import 'services/shared_pdf_receiver.dart';
@@ -95,6 +96,9 @@ class _PantryAppState extends ConsumerState<PantryApp>
       useMaterial3: true,
       scaffoldBackgroundColor: isLight ? lightBackground : scheme.surface,
       textTheme: textTheme,
+      pageTransitionsTheme: appPageTransitions(
+        fillColor: isLight ? lightBackground : scheme.surface,
+      ),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
