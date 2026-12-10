@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/monthly_stats.dart';
+import '../empty_art.dart';
 import '../../domain/units.dart';
 import '../home/common.dart' show categoryIcon;
 import '../providers.dart';
@@ -128,12 +129,19 @@ class _EmptyMonth extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(32),
-        child: Text(
-          'Nothing bought or used this month.',
-          textAlign: TextAlign.center,
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            EmptyMonthArt(color: Theme.of(context).colorScheme.outline),
+            const SizedBox(height: 16),
+            const Text(
+              'Nothing bought or used this month.',
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       ),
     );

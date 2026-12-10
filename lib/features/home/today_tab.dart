@@ -9,6 +9,7 @@ import '../../domain/units.dart';
 import '../inventory/stock_sheets.dart' show pickInvoicePdf;
 import '../inventory/item_detail_screen.dart';
 import '../providers.dart';
+import '../empty_art.dart';
 import '../reorder/reorder_list_state.dart';
 import '../staggered_entry.dart';
 import '../settings/settings_screen.dart';
@@ -253,10 +254,7 @@ class _AllGoodCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: Colors.green.withValues(alpha: 0.14),
-          child: Icon(Icons.check_rounded, color: Colors.green.shade600),
-        ),
+        leading: AllGoodCheck(color: Colors.green.shade600),
         title: const Text('All caught up'),
         subtitle: Text(
           inStock == 0

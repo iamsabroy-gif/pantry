@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:testapp/app.dart';
 import 'package:testapp/data/database.dart';
 import 'package:testapp/data/pantry_repository.dart';
+import 'package:testapp/features/empty_art.dart';
 import 'package:testapp/features/home/home_screen.dart';
 import 'package:testapp/features/home/pantry_tab.dart';
 import 'package:testapp/features/providers.dart';
@@ -134,6 +135,7 @@ void main() {
     await settle(tester);
     expect(find.text('Toned Milk marked as used up.'), findsOneWidget);
     expect(find.text('All caught up'), findsOneWidget);
+    expect(find.byType(AllGoodCheck), findsOneWidget);
     expect(container.read(useSoonCountProvider), 0);
 
     await tester.tap(find.text('Undo'));
