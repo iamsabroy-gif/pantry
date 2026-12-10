@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:testapp/features/home/home_screen.dart';
 import 'package:testapp/features/home/pantry_tab.dart';
 import 'package:testapp/features/providers.dart';
 import 'package:testapp/features/staggered_entry.dart';
+import 'package:testapp/features/stats/stats_screen.dart';
 import 'package:testapp/services/reminder_service.dart';
 
 class _FixedToday extends TodayNotifier {
@@ -41,6 +43,9 @@ OrderDraftItem _item(
   unit: 'l',
   pricePaise: 6000,
 );
+
+// OpenContainer is generic, so match by `is` rather than exact type.
+final _monthCard = find.byWidgetPredicate((w) => w is OpenContainer);
 
 void main() {
   late AppDatabase db;
@@ -223,5 +228,63 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     expect(rowOpacity(), 1);
+  });
+
+  testWidgets('Today: the month card expands into Stats and closes back', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const MaterialApp(home: HomeScreen()),
+      seed: (repo) => repo.addManualItem(item: _item('Toned Milk', shelf: 5)),
+    );
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      _monthCard,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle(tester);
+
+    final container = tester.widget<OpenContainer>(_monthCard);
+    expect(container.transitionDuration, const Duration(milliseconds: 300));
+    expect(container.closedShadows, isNotEmpty);
+
+    await tester.ensureVisible(find.text('Spent'));
+    await tester.tap(find.text('Spent'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    // Mid-flight, the Stats screen is already being drawn in the container.
+    expect(find.byType(StatsScreen), findsOneWidget);
+    await settle(tester);
+    expect(find.text('Monthly stats'), findsOneWidget);
+
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.byType(StatsScreen), findsNothing);
+    expect(find.text('Spent'), findsOneWidget);
+  });
+
+  testWidgets('Today: no container motion with reduced motion', (tester) async {
+    await pump(
+      tester,
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: const HomeScreen(),
+      ),
+    );
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      _monthCard,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      tester.widget<OpenContainer>(_monthCard).transitionDuration,
+      Duration.zero,
+    );
   });
 }

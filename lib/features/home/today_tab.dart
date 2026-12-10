@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -343,54 +344,70 @@ class _MonthCard extends ConsumerWidget {
     );
 
     final waste = report?.wasteRate;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.colorScheme.primary,
-            Color.lerp(theme.colorScheme.primary, Colors.teal.shade900, 0.55)!,
-          ],
+    final radius = BorderRadius.circular(22);
+    // The card expands into the Stats screen (container transform), and the
+    // screen shrinks back into the card on close.
+    return OpenContainer(
+      transitionDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 300),
+      tappable: false,
+      closedShape: RoundedRectangleBorder(borderRadius: radius),
+      closedColor: Colors.transparent,
+      closedShadows: [
+        BoxShadow(
+          color: theme.colorScheme.primary.withValues(alpha: 0.25),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.primary.withValues(alpha: 0.25),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+      ],
+      openShadows: const [],
+      openColor: theme.scaffoldBackgroundColor,
+      openBuilder: (_, _) => const StatsScreen(),
+      closedBuilder: (context, openStats) => Container(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              theme.colorScheme.primary,
+              Color.lerp(
+                theme.colorScheme.primary,
+                Colors.teal.shade900,
+                0.55,
+              )!,
+            ],
           ),
-        ],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const StatsScreen())),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 12, 18),
-            child: Row(
-              children: [
-                stat(
-                  'Spent',
-                  report == null
-                      ? '–'
-                      : PantryUnits.formatPaise(report.itemSpendPaise),
-                ),
-                stat(
-                  'Used',
-                  report == null
-                      ? '–'
-                      : PantryUnits.formatPaise(report.usedPaise),
-                ),
-                stat(
-                  'Wasted',
-                  waste == null ? '–' : '${(waste * 100).round()}%',
-                ),
-                const Icon(Icons.chevron_right, color: onHero),
-              ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: openStats,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 12, 18),
+              child: Row(
+                children: [
+                  stat(
+                    'Spent',
+                    report == null
+                        ? '–'
+                        : PantryUnits.formatPaise(report.itemSpendPaise),
+                  ),
+                  stat(
+                    'Used',
+                    report == null
+                        ? '–'
+                        : PantryUnits.formatPaise(report.usedPaise),
+                  ),
+                  stat(
+                    'Wasted',
+                    waste == null ? '–' : '${(waste * 100).round()}%',
+                  ),
+                  const Icon(Icons.chevron_right, color: onHero),
+                ],
+              ),
             ),
           ),
         ),
