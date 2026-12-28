@@ -3119,6 +3119,192 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   }
 }
 
+class $ShopListStatesTable extends ShopListStates
+    with TableInfo<$ShopListStatesTable, ShopListState> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ShopListStatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, data];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shop_list_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ShopListState> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ShopListState map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ShopListState(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+    );
+  }
+
+  @override
+  $ShopListStatesTable createAlias(String alias) {
+    return $ShopListStatesTable(attachedDatabase, alias);
+  }
+}
+
+class ShopListState extends DataClass implements Insertable<ShopListState> {
+  final int id;
+  final String data;
+  const ShopListState({required this.id, required this.data});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['data'] = Variable<String>(data);
+    return map;
+  }
+
+  ShopListStatesCompanion toCompanion(bool nullToAbsent) {
+    return ShopListStatesCompanion(id: Value(id), data: Value(data));
+  }
+
+  factory ShopListState.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ShopListState(
+      id: serializer.fromJson<int>(json['id']),
+      data: serializer.fromJson<String>(json['data']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'data': serializer.toJson<String>(data),
+    };
+  }
+
+  ShopListState copyWith({int? id, String? data}) =>
+      ShopListState(id: id ?? this.id, data: data ?? this.data);
+  ShopListState copyWithCompanion(ShopListStatesCompanion data) {
+    return ShopListState(
+      id: data.id.present ? data.id.value : this.id,
+      data: data.data.present ? data.data.value : this.data,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShopListState(')
+          ..write('id: $id, ')
+          ..write('data: $data')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, data);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ShopListState &&
+          other.id == this.id &&
+          other.data == this.data);
+}
+
+class ShopListStatesCompanion extends UpdateCompanion<ShopListState> {
+  final Value<int> id;
+  final Value<String> data;
+  const ShopListStatesCompanion({
+    this.id = const Value.absent(),
+    this.data = const Value.absent(),
+  });
+  ShopListStatesCompanion.insert({
+    this.id = const Value.absent(),
+    required String data,
+  }) : data = Value(data);
+  static Insertable<ShopListState> custom({
+    Expression<int>? id,
+    Expression<String>? data,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (data != null) 'data': data,
+    });
+  }
+
+  ShopListStatesCompanion copyWith({Value<int>? id, Value<String>? data}) {
+    return ShopListStatesCompanion(id: id ?? this.id, data: data ?? this.data);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShopListStatesCompanion(')
+          ..write('id: $id, ')
+          ..write('data: $data')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3128,6 +3314,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ConsumptionEventsTable consumptionEvents =
       $ConsumptionEventsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $ShopListStatesTable shopListStates = $ShopListStatesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3138,6 +3325,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     stockBatches,
     consumptionEvents,
     appSettings,
+    shopListStates,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5507,6 +5695,140 @@ typedef $$AppSettingsTableProcessedTableManager =
       AppSetting,
       PrefetchHooks Function()
     >;
+typedef $$ShopListStatesTableCreateCompanionBuilder =
+    ShopListStatesCompanion Function({Value<int> id, required String data});
+typedef $$ShopListStatesTableUpdateCompanionBuilder =
+    ShopListStatesCompanion Function({Value<int> id, Value<String> data});
+
+class $$ShopListStatesTableFilterComposer
+    extends Composer<_$AppDatabase, $ShopListStatesTable> {
+  $$ShopListStatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ShopListStatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ShopListStatesTable> {
+  $$ShopListStatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ShopListStatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ShopListStatesTable> {
+  $$ShopListStatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+}
+
+class $$ShopListStatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ShopListStatesTable,
+          ShopListState,
+          $$ShopListStatesTableFilterComposer,
+          $$ShopListStatesTableOrderingComposer,
+          $$ShopListStatesTableAnnotationComposer,
+          $$ShopListStatesTableCreateCompanionBuilder,
+          $$ShopListStatesTableUpdateCompanionBuilder,
+          (
+            ShopListState,
+            BaseReferences<_$AppDatabase, $ShopListStatesTable, ShopListState>,
+          ),
+          ShopListState,
+          PrefetchHooks Function()
+        > {
+  $$ShopListStatesTableTableManager(
+    _$AppDatabase db,
+    $ShopListStatesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ShopListStatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ShopListStatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ShopListStatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> data = const Value.absent(),
+          }) => ShopListStatesCompanion(id: id, data: data),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String data,
+          }) => ShopListStatesCompanion.insert(id: id, data: data),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ShopListStatesTable, ShopListState>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ShopListStatesTable,
+                    ShopListState
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ShopListStatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ShopListStatesTable,
+      ShopListState,
+      $$ShopListStatesTableFilterComposer,
+      $$ShopListStatesTableOrderingComposer,
+      $$ShopListStatesTableAnnotationComposer,
+      $$ShopListStatesTableCreateCompanionBuilder,
+      $$ShopListStatesTableUpdateCompanionBuilder,
+      (
+        ShopListState,
+        BaseReferences<_$AppDatabase, $ShopListStatesTable, ShopListState>,
+      ),
+      ShopListState,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5521,4 +5843,6 @@ class $AppDatabaseManager {
       $$ConsumptionEventsTableTableManager(_db, _db.consumptionEvents);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$ShopListStatesTableTableManager get shopListStates =>
+      $$ShopListStatesTableTableManager(_db, _db.shopListStates);
 }

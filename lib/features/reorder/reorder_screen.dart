@@ -16,6 +16,18 @@ import '../providers.dart';
 import 'reorder_list_state.dart';
 import 'shop_on_store.dart'; // feature: shop-on-store
 
+/// One row of the Shop list.
+/// The Shop list split into what is still to buy and what was ordered.
+typedef _Lists = ({List<_Entry> toBuy, List<_Entry> ordered});
+
+typedef _Entry = ({
+  String id,
+  String name,
+  String subtitle,
+  int packs,
+  bool isCustom,
+});
+
 enum _ExportFormat {
   png,
   txt,
@@ -34,30 +46,100 @@ class ReorderScreen extends ConsumerStatefulWidget {
 
 class _ReorderScreenState extends ConsumerState<ReorderScreen> {
   final Set<String> _tickedIds = {};
-  final Map<String, int> _packsOverride = {};
 
   /// Set after the list was sent to the store.
   bool _sentToStore = false;
   bool _importBannerDismissed = false;
 
-  void _changePacks(
-    ({String id, String name, String subtitle, int packs, bool isCustom}) entry,
-    ReorderEdits edits,
-    int delta,
-  ) {
-    setState(() {
-      if (entry.isCustom) {
-        edits.custom.firstWhere((c) => c.id == entry.id).packs =
-            entry.packs + delta;
-      } else {
-        _packsOverride[entry.id] = entry.packs + delta;
-      }
-    });
+  void _changePacks(_Entry entry, int delta) {
+    ref
+        .read(reorderEditsProvider.notifier)
+        .setPacks(entry.id, entry.packs + delta, isCustom: entry.isCustom);
   }
 
-  void _removeEntry(
-    ({String id, String name, String subtitle, int packs, bool isCustom}) entry,
+  /// Runs [change] on the list edits and offers Undo.
+  void _editWithUndo(
+    String message,
+    void Function(ReorderEditsNotifier) change,
   ) {
+    final notifier = ref.read(reorderEditsProvider.notifier);
+    final before = ref.read(reorderEditsProvider);
+    final ticksBefore = {..._tickedIds};
+    change(notifier);
+    setState(() => _tickedIds.clear());
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              notifier.restore(before);
+              if (mounted) {
+                setState(
+                  () => _tickedIds
+                    ..clear()
+                    ..addAll(ticksBefore),
+                );
+              }
+            },
+          ),
+        ),
+      );
+  }
+
+  void _markOrdered(List<_Entry> entries) {
+    if (entries.isEmpty) return;
+    final n = entries.length;
+    _editWithUndo(
+      'Marked $n ${n == 1 ? 'item' : 'items'} as ordered.',
+      (notifier) => notifier.markOrdered(entries.map((e) => e.id)),
+    );
+  }
+
+  Future<void> _clearList(_Lists lists) async {
+    final total = lists.toBuy.length + lists.ordered.length;
+    if (total == 0) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clear the Shop list?'),
+        content: Text(
+          'Removes all $total ${total == 1 ? 'item' : 'items'}, ordered ones '
+          'too. Import your latest invoice to update the pantry. Items come '
+          'back on the list the next time they run out.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Clear list'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    _editWithUndo(
+      'Shop list cleared.',
+      (notifier) => notifier.clearAll([
+        for (final e in [...lists.toBuy, ...lists.ordered])
+          if (!e.isCustom) e.id,
+      ]),
+    );
+  }
+
+  void _clearOrdered(int count) {
+    _editWithUndo(
+      'Cleared $count ordered ${count == 1 ? 'item' : 'items'}.',
+      (notifier) => notifier.clearOrdered(),
+    );
+  }
+
+  void _removeEntry(_Entry entry) {
     ref
         .read(reorderEditsProvider.notifier)
         .remove(entry.id, isCustom: entry.isCustom);
@@ -74,12 +156,9 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     });
   }
 
-  List<({String id, String name, String subtitle, int packs, bool isCustom})>
-  _buildEntries(List<dynamic> repoItems, ReorderEdits edits) {
-    final entries =
-        <
-          ({String id, String name, String subtitle, int packs, bool isCustom})
-        >[];
+  _Lists _buildLists(List<dynamic> repoItems, ReorderEdits edits) {
+    final entries = <_Entry>[];
+    final ordered = <_Entry>[];
 
     for (final item in repoItems) {
       final id = item.product.id as String;
@@ -88,7 +167,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
       final lastPacks = item.closedBatches.isNotEmpty
           ? (item.closedBatches.first.packs as int)
           : 1;
-      final packs = _packsOverride[id] ?? (lastPacks > 0 ? lastPacks : 1);
+      final packs = edits.packs[id] ?? (lastPacks > 0 ? lastPacks : 1);
       final unitLabel = PantryUnits.formatQuantity(
         item.product.defaultQty as double,
         item.product.defaultUnit as String,
@@ -97,7 +176,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
           ? 'Staple'
           : 'Recently finished';
 
-      entries.add((
+      (edits.orderedIds.contains(id) ? ordered : entries).add((
         id: id,
         name: item.product.name as String,
         subtitle: '$unitLabel • $reason',
@@ -107,7 +186,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     }
 
     for (final custom in edits.custom) {
-      entries.add((
+      (custom.ordered ? ordered : entries).add((
         id: custom.id,
         name: custom.name,
         subtitle: 'Added manually',
@@ -116,7 +195,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
       ));
     }
 
-    return entries;
+    return (toBuy: entries, ordered: ordered);
   }
 
   Future<void> _addCustomItem() async {
@@ -152,11 +231,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     }
   }
 
-  Future<void> _export(
-    _ExportFormat format,
-    List<({String id, String name, String subtitle, int packs, bool isCustom})>
-    entries,
-  ) async {
+  Future<void> _export(_ExportFormat format, List<_Entry> entries) async {
     final inputs = entries
         .map(
           (e) => ReorderItemInput(
@@ -236,6 +311,8 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     final edits = ref.watch(reorderEditsProvider);
     // feature: shop-on-store
     final shopEnabled = ref.watch(shopOnStoreEnabledProvider);
+    final repoItems = reorderAsync.value;
+    final lists = repoItems == null ? null : _buildLists(repoItems, edits);
 
     return Scaffold(
       appBar: AppBar(
@@ -246,22 +323,43 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
             icon: const Icon(Icons.add),
             tooltip: 'Add item',
           ),
+          if (lists != null &&
+              (lists.toBuy.isNotEmpty || lists.ordered.isNotEmpty))
+            PopupMenuButton<String>(
+              tooltip: 'List options',
+              onSelected: (value) => switch (value) {
+                'ordered' => _markOrdered(lists.toBuy),
+                _ => _clearList(lists),
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'ordered',
+                  enabled: lists.toBuy.isNotEmpty,
+                  child: const ListTile(
+                    leading: Icon(Icons.local_shipping_outlined),
+                    title: Text('Mark all as ordered'),
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'clear',
+                  child: ListTile(
+                    leading: Icon(Icons.remove_shopping_cart_outlined),
+                    title: Text('Clear list'),
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
-      bottomNavigationBar: reorderAsync.maybeWhen(
-        data: (repoItems) {
-          final entries = _buildEntries(repoItems, edits);
-          if (entries.isEmpty) return null;
-          return _buildShopBar(entries, shopEnabled);
-        },
-        orElse: () => null,
-      ),
+      bottomNavigationBar: lists == null || lists.toBuy.isEmpty
+          ? null
+          : _buildShopBar(lists, shopEnabled),
       body: reorderAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
-        data: (repoItems) {
-          final entries = _buildEntries(repoItems, edits);
-          if (entries.isEmpty) {
+        data: (_) {
+          final l = lists!;
+          if (l.toBuy.isEmpty && l.ordered.isEmpty) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
@@ -284,25 +382,36 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
             );
           }
 
-          final offset = shopEnabled ? 1 : 0; // feature: shop-on-store
-          return ListView.separated(
+          return ListView(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-            itemCount: entries.length + offset,
-            separatorBuilder: (_, _) => const SizedBox(height: 6),
-            itemBuilder: (context, index) => index < offset
-                ? const StorePicker()
-                : _buildRow(entries[index - offset], edits, shopEnabled),
+            children: [
+              if (l.toBuy.isNotEmpty) ...[
+                if (shopEnabled) ...[
+                  const StorePicker(), // feature: shop-on-store
+                  const SizedBox(height: 6),
+                ],
+                for (final entry in l.toBuy) ...[
+                  _buildRow(entry, shopEnabled),
+                  const SizedBox(height: 6),
+                ],
+              ] else
+                _AllOrderedCard(onImport: () => pickInvoicePdf(context)),
+              if (l.ordered.isNotEmpty)
+                _OrderedSection(
+                  entries: l.ordered,
+                  onNotOrdered: (e) => ref
+                      .read(reorderEditsProvider.notifier)
+                      .markNotOrdered(e.id),
+                  onClear: () => _clearOrdered(l.ordered.length),
+                ),
+            ],
           );
         },
       ),
     );
   }
 
-  Widget _buildRow(
-    ({String id, String name, String subtitle, int packs, bool isCustom}) entry,
-    ReorderEdits edits,
-    bool shopEnabled,
-  ) {
+  Widget _buildRow(_Entry entry, bool shopEnabled) {
     final theme = Theme.of(context);
     final ticked = _tickedIds.contains(entry.id);
     const dense = VisualDensity(horizontal: -4, vertical: -4);
@@ -349,7 +458,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                 icon: const Icon(Icons.remove, size: 18),
                 tooltip: 'Fewer packs',
                 onPressed: entry.packs > 1
-                    ? () => _changePacks(entry, edits, -1)
+                    ? () => _changePacks(entry, -1)
                     : null,
               ),
               Text('${entry.packs}', style: theme.textTheme.titleSmall),
@@ -357,7 +466,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                 visualDensity: dense,
                 icon: const Icon(Icons.add, size: 18),
                 tooltip: 'More packs',
-                onPressed: () => _changePacks(entry, edits, 1),
+                onPressed: () => _changePacks(entry, 1),
               ),
               if (shopEnabled) // feature: shop-on-store
                 ShopItemButton(
@@ -379,18 +488,16 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     );
   }
 
-  Widget _buildShopBar(
-    List<({String id, String name, String subtitle, int packs, bool isCustom})>
-    entries,
-    bool canFindItems,
-  ) {
+  Widget _buildShopBar(_Lists lists, bool canFindItems) {
     final theme = Theme.of(context);
-    final unticked = entries.where((e) => !_tickedIds.contains(e.id)).length;
+    final entries = lists.toBuy;
+    final ticked = entries.where((e) => _tickedIds.contains(e.id)).toList();
+    final unticked = entries.length - ticked.length;
     final store = ref.watch(selectedStoreProvider);
     final showImport =
         store.importsInvoices &&
         !_importBannerDismissed &&
-        (_sentToStore || _tickedIds.isNotEmpty);
+        (_sentToStore || ticked.isNotEmpty || lists.ordered.isNotEmpty);
 
     // A photo of the list is only used by stores that search by photo.
     final photoDisabled = canFindItems && !store.usesListPhoto;
@@ -455,6 +562,19 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                     ],
                   ),
                 ),
+              // Ticked = put in the store's cart. Once the order is placed,
+              // move them to Ordered until the invoice comes.
+              if (ticked.isNotEmpty) ...[
+                FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
+                  ),
+                  onPressed: () => _markOrdered(ticked),
+                  icon: const Icon(Icons.local_shipping_outlined),
+                  label: Text('Mark ticked as ordered (${ticked.length})'),
+                ),
+                const SizedBox(height: 8),
+              ],
               if (canFindItems) // feature: shop-on-store
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
@@ -499,3 +619,112 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
 
 String _photoDisabledReason(GroceryStore store) =>
     'Not used by ${store.label}: photo upload is for BigBasket';
+
+/// Shown when everything still on the list has been ordered.
+class _AllOrderedCard extends StatelessWidget {
+  const _AllOrderedCard({required this.onImport});
+
+  final VoidCallback onImport;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Everything on your list is ordered',
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Import the invoice when it arrives. Delivered items leave '
+              'the list and go into your pantry.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: onImport,
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                label: const Text('Import invoice'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Items marked as ordered, waiting for the invoice.
+class _OrderedSection extends StatelessWidget {
+  const _OrderedSection({
+    required this.entries,
+    required this.onNotOrdered,
+    required this.onClear,
+  });
+
+  final List<_Entry> entries;
+  final ValueChanged<_Entry> onNotOrdered;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 0, 4),
+          child: Row(
+            children: [
+              Icon(Icons.local_shipping_outlined, size: 18, color: muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Ordered · waiting for invoice (${entries.length})',
+                  style: theme.textTheme.labelLarge?.copyWith(color: muted),
+                ),
+              ),
+              TextButton(onPressed: onClear, child: const Text('Clear')),
+            ],
+          ),
+        ),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (final (i, e) in entries.indexed) ...[
+                if (i > 0) const Divider(height: 1, indent: 16),
+                ListTile(
+                  dense: true,
+                  title: Text(
+                    ReorderExporter.cleanName(e.name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    '${e.packs} ${e.packs == 1 ? 'pack' : 'packs'}',
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.undo, size: 20),
+                    tooltip: 'Not ordered',
+                    onPressed: () => onNotOrdered(e),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

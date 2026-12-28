@@ -53,8 +53,11 @@ class TodayTab extends ConsumerWidget {
     final edits = ref.watch(reorderEditsProvider);
     final runningOut = <String>[
       for (final i in ref.watch(reorderProvider).value ?? const [])
-        if (!edits.removedIds.contains(i.product.id)) i.product.name,
-      for (final c in edits.custom) c.name,
+        if (!edits.removedIds.contains(i.product.id) &&
+            !edits.orderedIds.contains(i.product.id))
+          i.product.name,
+      for (final c in edits.custom)
+        if (!c.ordered) c.name,
     ];
 
     final summary = !inventoryAsync.hasValue

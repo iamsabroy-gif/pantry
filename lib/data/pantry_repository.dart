@@ -908,4 +908,18 @@ class PantryRepository {
       ),
     );
   }
+
+  /// The saved Shop list edits (JSON), or null if none were saved.
+  Future<String?> getShopListState() async {
+    final row = await (_db.select(_db.shopListStates)
+          ..where((s) => s.id.equals(1)))
+        .getSingleOrNull();
+    return row?.data;
+  }
+
+  Future<void> saveShopListState(String data) async {
+    await _db.into(_db.shopListStates).insertOnConflictUpdate(
+          ShopListStatesCompanion.insert(id: const Value(1), data: data),
+        );
+  }
 }

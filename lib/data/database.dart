@@ -111,8 +111,26 @@ class AppSettings extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// The Shop tab's edits to the suggested list (removed and ordered items,
+/// pack counts, items added by hand), as one JSON document. One row (id 1).
+/// Kept on this device only: not part of family sync.
+class ShopListStates extends Table {
+  IntColumn get id => integer().withDefault(const Constant(1))();
+  TextColumn get data => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
-  tables: [Orders, Products, StockBatches, ConsumptionEvents, AppSettings],
+  tables: [
+    Orders,
+    Products,
+    StockBatches,
+    ConsumptionEvents,
+    AppSettings,
+    ShopListStates,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
@@ -121,7 +139,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -169,6 +187,9 @@ class AppDatabase extends _$AppDatabase {
           if (from < 8) {
             await m.addColumn(appSettings, appSettings.themeColor);
             await m.addColumn(appSettings, appSettings.themeMode);
+          }
+          if (from < 9) {
+            await m.createTable(shopListStates);
           }
         },
       );
